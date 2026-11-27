@@ -82,18 +82,48 @@ function stageCover(game) {
   startMission(game, 1);
   const homeHeading = STRIPS.tern.heading;
   const elev = stripElevation('tern');
-  // v3.1: LOW level pass over Tern City — the plane holds ~40 m (rooftop
-  // height) instead of climbing to ring altitude, so the city fills the frame
-  // instead of sitting on the horizon. Capture at the searchlight on the
-  // departure line (283 m out), ring 1 dead ahead. The v3 climb-out re-stage
-  // failed (camera looks along the pitch, plane drops out of frame) — a level
-  // low pass never pitches up, so the plane stays in frame.
-  const lowTarget = { x: RINGS[0].x, y: elev + 40, z: RINGS[0].z };
-  const beam = { x: -1300, y: elev + 40, z: 800 }; // searchlight, on the line
-  return runForward(game, 120, (g) => dist3(g.plane, beam) < 90, (g) => {
+  // v3.4: SUN-FACING cover. The v3.1–v3.3 cover flew NE (~023–045°) over Tern
+  // City with the sun behind the plane — the sun sits at azimuth 285° (WNW,
+  // render.js updateSun), so none of the lighting work ever showed in the
+  // cover. The plane now flies out to open sea SE of Tern, turns around, and
+  // is captured flying ~285°, straight into the low sun: Tern island
+  // silhouetted dead ahead, the glitter path on the sea, the plane rim-lit.
+  // CORRECTIONS to the brief (verified in code): the suggested 100–135°
+  // heading faces AWAY from the sun (285 - 180 = 105 is the direction the
+  // light comes FROM, not the direction to fly); and Ember volcano cannot
+  // share the frame with the sun — it sits east while the sun sits west, so
+  // the silhouette island is Tern, not Ember. Ring 1 stays in frame right of
+  // centre, so the mission still reads.
+  // Staging geometry: the waypoint sits ~2.5 km SE of Tern, so the capture
+  // zone (300–1200 m WNW of it) is still over open sea — the first attempt
+  // put the waypoint 1.9 km out and the plane ended up over the city by the
+  // time its roll settled. Capture needs wings nearly level: the 180° turn
+  // banks ~50°, so a heading-only gate fires mid-roll.
+  const sunHeading = (285 * Math.PI) / 180;
+  const waypoint = { x: 900, y: elev + 120, z: 1800 }; // open sea SE of Tern
+  const farTarget = {
+    x: waypoint.x + Math.sin(sunHeading) * 4000,
+    y: waypoint.y,
+    z: waypoint.z - Math.cos(sunHeading) * 4000,
+  };
+  let turned = false; // LATCHED: once the turnaround engages it never flips back
+  return runForward(game, 300, (g) => {
+    if (!turned) return false;
+    const p = g.plane;
+    const d = distanceTo(p.pos.x, p.pos.z, waypoint.x, waypoint.z);
+    const headingOk = Math.abs(angleDiff(p.heading, sunHeading)) < 0.14;
+    // Wings nearly level (roll settles slower than heading after the turn), or
+    // the 1200 m safety valve: still over open sea, heading already right.
+    return (d > 300 && headingOk && Math.abs(p.roll) < 0.35) || (d > 1200 && headingOk);
+  }, (g) => {
+    const p = g.plane;
     const takeoff = stripStart('tern');
-    const from = { x: takeoff.x, y: lowTarget.y, z: takeoff.z };
-    return lineCtl(g, from, lowTarget, CRUISE_KT, 150, homeHeading);
+    if (!turned && distanceTo(p.pos.x, p.pos.z, waypoint.x, waypoint.z) < 200) turned = true;
+    if (turned) {
+      return lineCtl(g, waypoint, farTarget, CRUISE_KT, 300, homeHeading);
+    }
+    const from = { x: takeoff.x, y: waypoint.y, z: takeoff.z };
+    return lineCtl(g, from, waypoint, CRUISE_KT, 150, homeHeading);
   });
 }
 

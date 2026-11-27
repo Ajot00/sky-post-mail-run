@@ -104,7 +104,10 @@ export function createRenderer(canvas, seed) {
   // grade into haze instead of cutting off black. Density 0.0005, NOT the doc's
   // 0.0018: at 0.0018 everything past 1 km is 96% fog and the 2.4-3.2 km islands
   // vanish; 0.0005 gives ~22% at 1 km, ~89% at 3 km — the gradient the doc wants.
-  scene.fog = new THREE.FogExp2(0xdfa07a, 0.0005);
+  // v3.4: density 0.0005 -> 0.00018 — 0.0005 still bleached the distant volcano
+  // pale pink in the cockpit shot; 0.00018 gives ~3% at 1 km, ~25% at 3 km, so
+  // the volcano keeps its dark cone while the sea horizon still hazes.
+  scene.fog = new THREE.FogExp2(0xdfa07a, 0.00018);
 
   const camera = new THREE.PerspectiveCamera(62, 1, 0.5, 12000);
   camera.position.set(-1520, 60, 1030);
