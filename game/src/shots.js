@@ -82,39 +82,48 @@ function stageCover(game) {
   startMission(game, 1);
   const homeHeading = STRIPS.tern.heading;
   const elev = stripElevation('tern');
-  // v3.4: SUN-FACING cover. The v3.1–v3.3 cover flew NE (~023–045°) over Tern
-  // City with the sun behind the plane — the sun sits at azimuth 285° (WNW,
-  // render.js updateSun), so none of the lighting work ever showed in the
-  // cover. The plane now flies out to open sea SE of Tern, turns around, and
-  // is captured flying ~285°, straight into the low sun: Tern island
-  // silhouetted dead ahead, the glitter path on the sea, the plane rim-lit.
-  // CORRECTIONS to the brief (verified in code): the suggested 100–135°
-  // heading faces AWAY from the sun (285 - 180 = 105 is the direction the
-  // light comes FROM, not the direction to fly); and Ember volcano cannot
-  // share the frame with the sun — it sits east while the sun sits west, so
-  // the silhouette island is Tern, not Ember. Ring 1 stays in frame right of
-  // centre, so the mission still reads.
-  // Staging geometry: the waypoint sits ~2.5 km SE of Tern, so the capture
-  // zone (300–1200 m WNW of it) is still over open sea — the first attempt
-  // put the waypoint 1.9 km out and the plane ended up over the city by the
-  // time its roll settled. Capture needs wings nearly level: the 180° turn
-  // banks ~50°, so a heading-only gate fires mid-roll.
-  const sunHeading = (285 * Math.PI) / 180;
-  const waypoint = { x: 900, y: elev + 120, z: 1800 }; // open sea SE of Tern
+  // v3.6: SUN-GATE cover. The v3.4 cover fixed the sun (plane flies ~285° into
+  // it, Tern silhouetted ahead) but left the mission unreadable: ring 1 sits
+  // ~1.6 km off the flight line, a speck at thumbnail size, so the biggest
+  // cell shows no ring or runway ahead — the one thing criterion (1) asks the
+  // cover to prove. Geometry that puts all three in one frame: fly the gate
+  // line at 265°, not 285°. From ~280 m out on that line, ring 1 is dead
+  // ahead, Tern island sits ~24° left of the nose, and the sun (azimuth 285°)
+  // sits ~20° right — all inside the ~±35° half-FOV, so the frame reads as
+  // gate + island + sun + glitter path at a glance. The waypoint sits 1.5 km
+  // east of ring 1 on the same line, over open lagoon (clear of the (500,350)
+  // islet by ~300 m), so the 180° turn settles long before the capture zone.
+  // The plane flies ~55 m above the ring centre, so the hoop sits low-centre
+  // with its beacon column rising through the frame — threading it is the
+  // rings shot's job, not the cover's.
+  const ring1 = RINGS[0];
+  const coverHeading = (265 * Math.PI) / 180;
+  const dirX = Math.sin(coverHeading), dirZ = -Math.cos(coverHeading);
+  // v3.6b: the flight line runs 100 m to the LEFT of the ring, so the hoop
+  // sits ~13° right of the nose instead of dead behind the fuselage.
+  // Two captures proved the on-line version hides the hoop: at 280 m it sits
+  // at the frame's bottom edge behind the HUD; at 450 m it is a 25 px sliver
+  // half-hidden by the tail fin — the chase camera looks straight down the
+  // flight line, so anything on that line is occluded by the plane itself.
+  // Right of a 265° heading is heading 355°: (sin355, -cos355).
+  const rightX = Math.sin(coverHeading + Math.PI / 2), rightZ = -Math.cos(coverHeading + Math.PI / 2);
+  const waypoint = { x: ring1.x - dirX * 1500 - rightX * 100, y: elev + 120, z: ring1.z - dirZ * 1500 - rightZ * 100 };
   const farTarget = {
-    x: waypoint.x + Math.sin(sunHeading) * 4000,
+    x: waypoint.x + dirX * 4000,
     y: waypoint.y,
-    z: waypoint.z - Math.cos(sunHeading) * 4000,
+    z: waypoint.z + dirZ * 4000,
   };
   let turned = false; // LATCHED: once the turnaround engages it never flips back
-  return runForward(game, 300, (g) => {
+  return runForward(game, 180, (g) => {
     if (!turned) return false;
     const p = g.plane;
-    const d = distanceTo(p.pos.x, p.pos.z, waypoint.x, waypoint.z);
-    const headingOk = Math.abs(angleDiff(p.heading, sunHeading)) < 0.14;
-    // Wings nearly level (roll settles slower than heading after the turn), or
-    // the 1200 m safety valve: still over open sea, heading already right.
-    return (d > 300 && headingOk && Math.abs(p.roll) < 0.35) || (d > 1200 && headingOk);
+    const dRing = dist3(p, ring1);
+    const headingOk = Math.abs(angleDiff(p.heading, coverHeading)) < 0.14;
+    // Capture ~450 m out, wings nearly level (the 180° turn banks ~50°, so a
+    // heading-only gate fires mid-roll). The offset puts the hoop ~13° right
+    // and ~7° down-frame: fully visible beside the plane, its beacon column
+    // rising through the frame, Tern ~24° left, sun ~20° right.
+    return dRing < 450 && headingOk && Math.abs(p.roll) < 0.35;
   }, (g) => {
     const p = g.plane;
     const takeoff = stripStart('tern');
@@ -130,14 +139,19 @@ function stageCover(game) {
 function stageRings(game) {
   startMission(game, 1);
   const homeHeading = STRIPS.tern.heading;
-  // v3.1: thread RING 1, not ring 8 — ring 1 sits over Tern City (tall
-  // buildings, searchlight beam 140 m away), while ring 8 only had low-rise
-  // Gull Town 860 m away. Capture 120 m out so the ring reads big in the
-  // centre (100 m caught the plane mid-bank; 150 m left the ring small).
-  // The city fills the bottom of the frame below the hoop.
-  return runForward(game, 180, (g) => {
-    if (g.nextRing !== 0) return false;
-    const r = g.rings[0];
+  // v3.6: thread GATE 5 over the open lagoon, not gate 1 over Tern City.
+  // The v3.1–v3.4 rings shot proved the hoop reads, but the plane threads it
+  // at 105 ft AGL over the city, so the bottom half of the frame is dark
+  // rooftops — the slalom's sea, islets and sun glitter never show. Gate 5
+  // (0,-300) sits in open water (nearest islet ~800 m off), so the frame is
+  // hoop + beacon + sparkling sea + sand bars. The autopilot flies gates 1–4
+  // first (same line controller, same 12 m threading the v3.1 shot proved),
+  // then capture 120 m out from gate 5 — the same distance that read big in
+  // the old shot. If the chain ever misses a gate, this shot degrades to
+  // wherever the sim stopped; it never fakes a frame.
+  return runForward(game, 300, (g) => {
+    if (g.nextRing !== 4) return false;
+    const r = g.rings[4];
     return dist3(g.plane, r) < 120;
   }, (g) => {
     const target = g.nextRing < g.rings.length

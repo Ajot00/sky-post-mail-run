@@ -573,9 +573,12 @@ export function createRenderer(canvas, seed) {
     ringGroup.add(ring);
     return ring;
   });
+  // v3.6: wider + brighter, so the next gate's beacon reads at thumbnail size
+  // in the cover (280 m out) as well as in the rings shot — a 4.4 m column at
+  // 0.22 was a hairline at cover distance.
   const beacon = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.2, 2.2, 260, 8, 1, true),
-    new THREE.MeshBasicMaterial({ color: PALETTE.ring, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }),
+    new THREE.CylinderGeometry(3.2, 3.2, 260, 8, 1, true),
+    new THREE.MeshBasicMaterial({ color: PALETTE.ring, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false }),
   );
   ringGroup.add(beacon);
   scene.add(ringGroup);
