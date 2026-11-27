@@ -2,7 +2,7 @@
 // repair. No drawing, no browser in here — world.js decides, render.js and hud.js show.
 import { createPlane, stepPlane } from './flight.js';
 import { heightAt, stripDistance, stripElevation } from './terrain.js';
-import { RINGS, RING_RADIUS, STRIPS, FUEL, DAMAGE, SHIFT, MISSIONS, WIND, KT } from './config.js';
+import { RINGS, RING_RADIUS, STRIPS, FUEL, DAMAGE, SORTIE, MISSIONS, WIND, KT } from './config.js';
 import { ringScore, landingScore, landingPoints, targetStripKey } from './missions.js';
 export { objectiveFor as currentObjective, missionComplete } from './missions.js';
 import { streamFor, clamp } from './random.js';
@@ -11,9 +11,9 @@ export const EVENT_NONE = 0;
 export const EVENT_RING = 1 << 0;
 export const EVENT_LANDED = 1 << 1;
 export const EVENT_CRASH = 1 << 2;
-export const EVENT_DELIVERED = 1 << 3;
+export const EVENT_INTERCEPTED = 1 << 3;
 export const EVENT_LOW_FUEL = 1 << 4;
-export const EVENT_STAMP = 1 << 5;
+export const EVENT_TARGET = 1 << 5;
 
 export function stripStart(key) {
   const s = STRIPS[key];
@@ -31,9 +31,9 @@ export function createGame(seed) {
     plane: null,
     fuel: FUEL.start,
     damage: 0,
-    daylight: SHIFT.daylight,
+    daylight: SORTIE.daylight,
     score: 0,
-    stamps: 0,
+    targets: 0,
     missionId: 1,
     mission: null,
     rings: [],
@@ -42,7 +42,7 @@ export function createGame(seed) {
     ringsMissed: 0,
     lastLanding: null,
     crash: null,
-    delivered: false,
+    intercepted: false,
     events: EVENT_NONE,
     gustPhase: 0,
     gustStream: gust,
@@ -59,13 +59,13 @@ export function createGame(seed) {
 export function startMission(game, missionId) {
   game.missionId = missionId;
   game.mission = MISSIONS[missionId];
-  game.daylight = SHIFT.missionDaylight[missionId];
+  game.daylight = SORTIE.missionDaylight[missionId];
   game.fuel = FUEL.start;
   game.damage = 0;
   game.score = 0;
-  game.stamps = 0;
+  game.targets = 0;
   game.crash = null;
-  game.delivered = false;
+  game.intercepted = false;
   game.deadStick = false;
   game.nextRing = 0;
   game.ringsHit = 0;
@@ -198,7 +198,7 @@ export function stepGame(game, ctl, dt) {
     game.refuelTimer = 0;
   }
 
-  // --- Daylight gone: the shift is over. ------------------------------------
+  // --- Daylight gone: the sortie is over. ------------------------------------
   if (game.daylight <= 0 && !game.crash && game.missionId !== 4) {
     game.crash = { cause: 'dusk', text: 'The sun is gone — the intercept ends in the dark.' };
     game.events |= EVENT_CRASH;
@@ -222,9 +222,9 @@ function landPlane(game, strip, speedKt, sink) {
     const deadStickBonus = game.fuel <= 0;
     const pts = landingPoints(game.missionId, judged, deadStickBonus);
     game.score += pts;
-    game.stamps += 1;
-    game.events |= EVENT_STAMP;
-    if (game.missionId === 3) game.delivered = true;
+    game.targets += 1;
+    game.events |= EVENT_TARGET;
+    if (game.missionId === 3) game.intercepted = true;
     game.message = deadStickBonus
       ? `DEAD-STICK HERO! Landed with dry tanks — +${pts}`
       : `Target cleared! ${STRIPS[key].name} — +${pts}`;
@@ -238,7 +238,7 @@ function landPlane(game, strip, speedKt, sink) {
 
 /** Daylight fraction left (1 = just started, 0 = sun gone) and sun elevation. */
 export function daylightState(game) {
-  const total = SHIFT.missionDaylight[game.missionId];
+  const total = SORTIE.missionDaylight[game.missionId];
   const frac = total === 9999 ? 0.75 : clamp(game.daylight / total, 0, 1);
   return { frac, sunDeg: -1 + frac * 15 };
 }

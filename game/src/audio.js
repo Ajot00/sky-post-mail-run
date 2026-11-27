@@ -116,6 +116,6 @@ export function createAudio() {
       } catch { /* ignore */ }
     },
     dusk() { blip(523, 0.5, 'sine', 0.2); blip(784, 0.7, 'sine', 0.18, 0.25); },
-    stamp() { blip(660, 0.12, 'triangle', 0.25); blip(990, 0.2, 'triangle', 0.22, 0.1); },
+    targetCleared() { blip(660, 0.12, 'triangle', 0.25); blip(990, 0.2, 'triangle', 0.22, 0.1); },
   };
 }

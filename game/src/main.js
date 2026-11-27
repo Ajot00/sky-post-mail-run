@@ -3,8 +3,8 @@
 // ?seed=N fixes the world. ?shot=cover|rings|landing|cockpit (with &seed=N) stages that
 // scene instead of running the loop, paints it twice and sets window.__shotReady.
 import { BEST_KEY, STEP, DEFAULT_SEED } from './config.js';
-import { createGame, startMission, stepGame, missionComplete, daylightState, EVENT_RING, EVENT_LANDED, EVENT_CRASH, EVENT_STAMP } from './world.js';
-import { nextMissionInShift } from './missions.js';
+import { createGame, startMission, stepGame, missionComplete, daylightState, EVENT_RING, EVENT_LANDED, EVENT_CRASH, EVENT_TARGET } from './world.js';
+import { nextMissionInSortie } from './missions.js';
 import { initStrips } from './terrain.js';
 import { createInput, ACTION_CONFIRM, ACTION_PAUSE, ACTION_RESTART, ACTION_CAMERA, ACTION_GEAR, ACTION_FLAPS, ACTION_MUTE, ACTION_MISSION1, ACTION_MISSION2, ACTION_MISSION3, ACTION_MISSION4 } from './input.js';
 import { createRenderer, SCREEN_TITLE, SCREEN_PLAY, SCREEN_PAUSED, SCREEN_DEBRIEF, SCREEN_CRASH, SCREEN_COMPLETE } from './render.js';
@@ -64,7 +64,7 @@ function runGame() {
   const audio = createAudio();
   let screen = SCREEN_TITLE;
   let best = readBest();
-  let shift = false; // true: SPACE flies missions 1 -> 2 -> 3 in order
+  let sortie = false; // true: SPACE flies missions 1 -> 2 -> 3 in order
   let accumulator = 0;
   let last = performance.now();
   let muted = false;
@@ -72,9 +72,9 @@ function runGame() {
 
   function announce(message) { status.textContent = message; }
 
-  function beginMission(id, asShift) {
+  function beginMission(id, asSortie) {
     startMission(game, id);
-    shift = asShift;
+    sortie = asSortie;
     screen = SCREEN_PLAY;
     accumulator = 0;
     announce(`Mission ${id}: ${game.mission.name}.`);
@@ -99,7 +99,7 @@ function runGame() {
     }
     if (screen === SCREEN_PLAY) {
       if (actions & ACTION_PAUSE) { screen = SCREEN_PAUSED; announce('Paused.'); }
-      else if (actions & ACTION_RESTART) beginMission(game.missionId, shift);
+      else if (actions & ACTION_RESTART) beginMission(game.missionId, sortie);
       else if (actions & ACTION_GEAR) {
         game.plane.gearDown = !game.plane.gearDown;
         announce(game.plane.gearDown ? 'Gear down.' : 'Gear up.');
@@ -111,19 +111,19 @@ function runGame() {
     }
     if (screen === SCREEN_PAUSED) {
       if (actions & (ACTION_PAUSE | ACTION_CONFIRM)) { screen = SCREEN_PLAY; announce('Playing.'); }
-      else if (actions & ACTION_RESTART) beginMission(game.missionId, shift);
+      else if (actions & ACTION_RESTART) beginMission(game.missionId, sortie);
       return;
     }
     if (screen === SCREEN_DEBRIEF) {
       if (actions & ACTION_CONFIRM) {
-        const next = shift ? nextMissionInShift(game.missionId) : null;
+        const next = sortie ? nextMissionInSortie(game.missionId) : null;
         if (next) beginMission(next, true);
         else { screen = SCREEN_COMPLETE; }
-      } else if (actions & ACTION_RESTART) beginMission(game.missionId, shift);
+      } else if (actions & ACTION_RESTART) beginMission(game.missionId, sortie);
       return;
     }
     if (screen === SCREEN_CRASH || screen === SCREEN_COMPLETE) {
-      if (actions & ACTION_CONFIRM) beginMission(1, shift && screen === SCREEN_COMPLETE);
+      if (actions & ACTION_CONFIRM) beginMission(1, sortie && screen === SCREEN_COMPLETE);
       else if (actions & ACTION_MISSION1) beginMission(1, false);
       else if (actions & ACTION_MISSION2) beginMission(2, false);
       else if (actions & ACTION_MISSION3) beginMission(3, false);
@@ -137,13 +137,13 @@ function runGame() {
     const ctl = input.flightControls();
     const events = stepGame(game, ctl, STEP);
     if (events & EVENT_RING) audio.ring();
-    if (events & EVENT_STAMP) audio.stamp();
+    if (events & EVENT_TARGET) audio.targetCleared();
     if (events & EVENT_LANDED) {
       audio.thump();
       if (missionComplete(game)) {
         if (game.score > best) { best = game.score; saveBest(best); }
-        if (shift && nextMissionInShift(game.missionId)) screen = SCREEN_DEBRIEF;
-        else if (shift) screen = SCREEN_COMPLETE;
+        if (sortie && nextMissionInSortie(game.missionId)) screen = SCREEN_DEBRIEF;
+        else if (sortie) screen = SCREEN_COMPLETE;
         else screen = SCREEN_DEBRIEF;
       }
     }

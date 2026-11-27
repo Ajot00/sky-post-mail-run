@@ -1,6 +1,6 @@
 // EMBER-7, the fighter jet: built from three.js primitives only — white
 // fuselage, swept low wing, twin canted fins, afterburner glow, one coral
-// accent on the wingtips (a nod to the old mail livery). No model files, no
+// accent on the wingtips. No model files, no
 // textures except one tiny canvas texture for the tail registration, drawn by code.
 // Same scale / pivot / bounding as the old WREN-7, so flight physics, collisions,
 // camera framing and all four shot stagings stay valid.
@@ -65,7 +65,7 @@ export function buildAircraft() {
     wing.rotation.y = -sx * 0.5;
     group.add(wing);
     // Coral wingtip cap: the wing's outline reads at a glance, even at thumbnail
-    // size — the single coral accent kept from the mail livery.
+    // size — the single coral accent.
     const cap = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.24, 1.5), coral);
     cap.position.set(sx * 4.9, -0.15, 1.45);
     cap.rotation.y = -sx * 0.5;

@@ -547,7 +547,7 @@ export function createRenderer(canvas, seed) {
   lamp.position.set(lx, heightAt(lx, lz, seed) + 23, lz);
   scene.add(lamp);
 
-  // Mail rings: amber torus hoops with a beacon column on the next one.
+  // Target gates: amber torus hoops with a beacon column on the next one.
   const ringGroup = new THREE.Group();
   ringGroup.name = 'rings';
   const ringMeshes = RINGS.map((r, i) => {

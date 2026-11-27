@@ -1,8 +1,8 @@
 // SKY EMBER: Dusk Intercept — every tuning number, colour and mission fact in one place.
 // Units inside the sim are SI (metres, m/s, radians). The HUD converts to knots / feet.
-// Numbers are tuned for feel, not certification: a mail plane should feel eager, not exact.
+// Numbers are tuned for feel, not certification: a fighter jet should feel eager, not exact.
 export const STEP = 1 / 60;
-export const BEST_KEY = 'skypost.best';
+export const BEST_KEY = 'skyember.best';
 export const DEFAULT_SEED = 7;
 
 // --- World ---------------------------------------------------------------
@@ -29,7 +29,7 @@ export const STRIPS = {
   ember: { name: 'EMBER ISLE', x: 1950, z: 900, heading: 50, length: 300, width: 22, label: '05/23 · 300 m' },
 };
 
-// --- Mail rings, mission 1 (y = metres above sea) ------------------------
+// --- Target gates, mission 1 (y = metres above sea) ----------------------
 export const RINGS = [
   { x: -1200, z: 700, y: 80 }, { x: -900, z: 400, y: 100 }, { x: -600, z: 150, y: 110 },
   { x: -300, z: -100, y: 90 }, { x: 0, z: -300, y: 120 }, { x: 300, z: -500, y: 100 },
@@ -51,7 +51,7 @@ export const G = 9.81;
 // --- Resources -------------------------------------------------------------
 export const FUEL = { start: 100, baseBurn: 0.02, fullBurn: 0.30, refuelSeconds: 20 };
 export const DAMAGE = { hardSink: 3.5, crashSink: 6, repairTo: 40, repairSeconds: 60 };
-export const SHIFT = { daylight: 1440, missionDaylight: { 1: 480, 2: 600, 3: 900, 4: 9999 } };
+export const SORTIE = { daylight: 1440, missionDaylight: { 1: 480, 2: 600, 3: 900, 4: 9999 } };
 export const SUN = { startDeg: 14, endDeg: -1 };
 
 // --- Wind ------------------------------------------------------------------
@@ -115,4 +115,4 @@ export const MISSIONS = {
   3: { name: 'Ember Intercept', brief: 'Intercept the Ember target before the sun is gone.', strip: 'ember' },
   4: { name: 'Free Flight', brief: 'No targets, no clock. Just fly.', free: true },
 };
-export const SCORE = { ring: 100, ringCentre: 50, missedRing: -25, landing: 200, delivery: 500, deadStick: 300 };
+export const SCORE = { ring: 100, ringCentre: 50, missedRing: -25, landing: 200, intercept: 500, deadStick: 300 };

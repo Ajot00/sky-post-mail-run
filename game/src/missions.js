@@ -1,5 +1,5 @@
 // Mission defs, objective sequencing, ring-pass scoring and landing judgement.
-// Missions.js decides what a parcel is worth; world.js decides when it happens.
+// Missions.js decides what a target is worth; world.js decides when it happens.
 import { MISSIONS, SCORE, STRIPS, RING_RADIUS, DAMAGE } from './config.js';
 import { stripElevation } from './terrain.js';
 import { clamp } from './random.js';
@@ -22,7 +22,7 @@ export function landingScore(speedKt, sink, centreErr) {
 
 /** Points a landing is worth in each mission: M1/M3 pay flat, M2 pays the judgement. */
 export function landingPoints(missionId, judgedScore, deadStick) {
-  const base = missionId === 1 ? SCORE.landing : missionId === 3 ? SCORE.delivery : judgedScore;
+  const base = missionId === 1 ? SCORE.landing : missionId === 3 ? SCORE.intercept : judgedScore;
   return base + (deadStick ? SCORE.deadStick : 0);
 }
 
@@ -48,16 +48,16 @@ export function objectiveFor(game) {
   return { x: s.x, y: stripElevation(key) + 5, z: s.z, label: `${s.name} · ${s.label}` };
 }
 
-/** A mission is done when its parcel is stamped at its target strip. */
+/** A mission is done when its target is cleared at its target strip. */
 export function missionComplete(game) {
   if (game.missionId === 1) return game.nextRing >= game.rings.length && game.lastLanding && game.lastLanding.strip === 'tern';
   if (game.missionId === 2) return game.lastLanding && game.lastLanding.strip === 'gull';
-  if (game.missionId === 3) return game.delivered;
+  if (game.missionId === 3) return game.intercepted;
   return false;
 }
 
-/** The full shift flies 1 -> 2 -> 3; after 3 the shift is complete. */
-export function nextMissionInShift(missionId) {
+/** The full sortie flies 1 -> 2 -> 3; after 3 the sortie is complete. */
+export function nextMissionInSortie(missionId) {
   if (missionId === 1) return 2;
   if (missionId === 2) return 3;
   return null;

@@ -206,7 +206,7 @@ export function createHud(canvas) {
     const mm = Math.floor(game.daylight / 60), ss = Math.floor(game.daylight % 60);
     const daylightText = game.missionId === 4 ? 'FREE FLIGHT' : `DAYLIGHT ${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
     // Below the heading tape (which spans the top centre), so nothing overlaps it.
-    text(`TARGET ${game.stamps}/3  ·  ${m.name.toUpperCase()}`, 24, 96, 26, WHITE);
+    text(`TARGET ${game.targets}/3  ·  ${m.name.toUpperCase()}`, 24, 96, 26, WHITE);
     if (objective) text(`${objective.label}`, 24, 124, 20, AMBER);
     // Daylight bar.
     const bw = 220, bx = 24, by = 142;
@@ -247,7 +247,7 @@ export function createHud(canvas) {
     bar(bx, by + 52, 180, 16, 1 - game.damage / 100, game.damage > 60 ? RED : GREEN, `DMG ${Math.round(game.damage)}%`);
     if (cameraMode === 'cockpit') text('COCKPIT · C to change', w - 24, h - 24, 16, WHITE, 'right', false);
     // Top-right score.
-    text(`◆ ${game.stamps}   ${game.score} PTS`, w - 24, 30, 26, WHITE, 'right');
+    text(`◆ ${game.targets}   ${game.score} PTS`, w - 24, 30, 26, WHITE, 'right');
     text(`BEST ${best}`, w - 24, 60, 18, WHITE, 'right', false);
     if (game.missionId === 1) text(`GATES ${game.ringsHit}/8`, w - 24, 88, 20, AMBER, 'right');
     targetArrow(game, objective, p.heading);
@@ -292,7 +292,7 @@ export function createHud(canvas) {
       text(`Touchdown ${L.speedKt} kt · sink ${L.sink} m/s · centreline ${L.centre} m`, w / 2, h * 0.3 + 56, 24, WHITE, 'center', false);
       text(`Landing score ${L.score} / 500`, w / 2, h * 0.3 + 92, 24, WHITE, 'center', false);
     }
-    text(`Score ${game.score} · Targets ${game.stamps}/3 · Fuel ${Math.round(game.fuel)}% left`, w / 2, h * 0.48, 24, WHITE, 'center', false);
+    text(`Score ${game.score} · Targets ${game.targets}/3 · Fuel ${Math.round(game.fuel)}% left`, w / 2, h * 0.48, 24, WHITE, 'center', false);
     text('SPACE — next target · R — fly it again', w / 2, h * 0.62, 22, AMBER, 'center', false);
     if (best > 0) text(`BEST ${best}`, w / 2, h * 0.7, 20, WHITE, 'center', false);
   }
@@ -301,7 +301,7 @@ export function createHud(canvas) {
     dim(0.6);
     text('EMBER-07 IS DOWN', w / 2, h * 0.34, 44, RED, 'center');
     if (game.crash) text(game.crash.text, w / 2, h * 0.34 + 56, 24, WHITE, 'center', false);
-    text(`Score ${game.score} · Targets ${game.stamps}/3`, w / 2, h * 0.5, 24, WHITE, 'center', false);
+    text(`Score ${game.score} · Targets ${game.targets}/3`, w / 2, h * 0.5, 24, WHITE, 'center', false);
     text('SPACE — try the mission again · 1/2/3 — pick another', w / 2, h * 0.62, 22, AMBER, 'center', false);
   }
 
@@ -309,7 +309,7 @@ export function createHud(canvas) {
     dim(0.6);
     text('SORTIE COMPLETE', w / 2, h * 0.3, 60, GREEN, 'center');
     text('All targets cleared. The sun is down, the sky is ours.', w / 2, h * 0.3 + 56, 24, WHITE, 'center', false);
-    text(`Score ${game.score} · Targets ${game.stamps}/3 · Fuel ${Math.round(game.fuel)}% left`, w / 2, h * 0.48, 26, WHITE, 'center', false);
+    text(`Score ${game.score} · Targets ${game.targets}/3 · Fuel ${Math.round(game.fuel)}% left`, w / 2, h * 0.48, 26, WHITE, 'center', false);
     text(`BEST ${best}`, w / 2, h * 0.58, 22, WHITE, 'center', false);
     text('SPACE — fly another sortie', w / 2, h * 0.68, 22, AMBER, 'center', false);
   }
