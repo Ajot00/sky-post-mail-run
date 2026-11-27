@@ -2,13 +2,16 @@
 // clouds, gulls, lighthouse. Chase + cockpit cameras, hand-written — no OrbitControls.
 // Presentation only: no rules here, the world decides and this shows.
 import THREE from './three-shim.js';
-import { PALETTE, RING_RADIUS, STRIPS, RINGS, MAP } from './config.js';
+import { PALETTE, RING_RADIUS, STRIPS, RINGS, MAP, WAR } from './config.js';
 import {
   buildTerrain, buildWater, buildStripMesh, buildPapi, scatterPlacements,
   heightAt, stripElevation,
 } from './terrain.js';
+import {
+  buildCityData, parkTrees, streetSegments, facadeTextures, hash01,
+} from './city.js';
 import { buildAircraft, poseAircraft } from './aircraft.js';
-import { clamp, lerp, streamFor } from './random.js';
+import { clamp, lerp, streamFor, mulberry32 } from './random.js';
 
 export const SCREEN_TITLE = 'title';
 export const SCREEN_PLAY = 'play';
@@ -22,11 +25,13 @@ function skyTexture() {
   c.width = 4; c.height = 256;
   const g = c.getContext('2d');
   const grad = g.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, '#4f6aa8'); // deep blue-violet zenith
-  grad.addColorStop(0.42, '#8d7ba6'); // mauve mid-sky
-  grad.addColorStop(0.62, '#e08a7a'); // rose band
-  grad.addColorStop(0.8, '#ff9e5e'); // orange horizon
-  grad.addColorStop(1, '#ffd27a'); // gold at the sea line
+  // v3 war dusk: blood-orange horizon under a bruised violet sky — dramatic,
+  // smoky, still warm gold at the sea line so the golden hour survives.
+  grad.addColorStop(0, '#3d2a63'); // deep bruised-violet zenith
+  grad.addColorStop(0.38, '#7a3f66'); // mauve-red mid-sky
+  grad.addColorStop(0.6, '#c65a4a'); // burnt-red band
+  grad.addColorStop(0.8, '#ff7a2e'); // fierce orange horizon
+  grad.addColorStop(1, '#ffb347'); // gold at the sea line
   g.fillStyle = grad;
   g.fillRect(0, 0, 4, 256);
   const tex = new THREE.CanvasTexture(c);
@@ -91,7 +96,7 @@ export function createRenderer(canvas, seed) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xf2b98a, 1000, 6000);
+  scene.fog = new THREE.Fog(0xc97a5e, 1000, 6000); // smoky mauve-red haze (v3 war dusk)
 
   const camera = new THREE.PerspectiveCamera(62, 1, 0.5, 12000);
   camera.position.set(-1520, 60, 1030);
@@ -104,7 +109,7 @@ export function createRenderer(canvas, seed) {
   scene.add(sky);
 
   // Sun: warm directional light + a visible disc that sinks with the clock.
-  const sunLight = new THREE.DirectionalLight(0xffc07a, 2.4);
+  const sunLight = new THREE.DirectionalLight(0xff9a4d, 2.2);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.left = -260; sunLight.shadow.camera.right = 260;
@@ -112,9 +117,9 @@ export function createRenderer(canvas, seed) {
   sunLight.shadow.camera.far = 4000;
   scene.add(sunLight);
   scene.add(sunLight.target);
-  scene.add(new THREE.AmbientLight(0x8fa3c7, 0.55));
+  scene.add(new THREE.AmbientLight(0x8a7a90, 0.55));
   // Hemisphere fill so the shadow side of the plane and the terrain never go black.
-  scene.add(new THREE.HemisphereLight(0xbcd0ea, 0x5a7a4a, 0.85));
+  scene.add(new THREE.HemisphereLight(0xa88a9a, 0x55483e, 0.85));
   const sunDisc = new THREE.Mesh(
     new THREE.CircleGeometry(180, 32),
     new THREE.MeshBasicMaterial({ color: PALETTE.sunDisc, fog: false }),
@@ -207,6 +212,282 @@ export function createRenderer(canvas, seed) {
     rockMesh.setMatrixAt(i, m4);
   });
   scene.add(rockMesh);
+
+  // --- Tern City + Gull Town (v3): the war-torn city below ------------------
+  // Seeded street grids with lit-window facades, ruined blocks, burning
+  // buildings, searchlights and AA guns. Buildings are VISUAL ONLY — crash
+  // detection reads heightAt (terrain only), so a plane can pass through a
+  // building visually; adding collision would be a gameplay change.
+  const cityData = buildCityData(seed);
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  const byFacade = [[], [], []];
+  for (const b of cityData.buildings) byFacade[b.facade].push(b);
+  const roofCapMat = new THREE.MeshLambertMaterial({ color: PALETTE.roof, flatShading: true });
+  for (let v = 0; v < 3; v += 1) {
+    const list = byFacade[v];
+    if (!list.length) continue;
+    const tex = facadeTextures(v);
+    const facadeMat = new THREE.MeshLambertMaterial({
+      map: tex.map, emissive: 0xffffff, emissiveMap: tex.emissiveMap,
+      emissiveIntensity: 0.85, flatShading: true,
+    });
+    const bodies = new THREE.InstancedMesh(unitBox, facadeMat, list.length);
+    const caps = new THREE.InstancedMesh(unitBox, roofCapMat, list.length);
+    list.forEach((b, i) => {
+      q.setFromAxisAngle(up, 0);
+      sv.set(b.w, b.h, b.d);
+      pv.set(b.x, b.y + b.h / 2, b.z);
+      m4.compose(pv, q, sv);
+      bodies.setMatrixAt(i, m4);
+      // Roof cap hides the window texture on the top face.
+      sv.set(b.w + 0.6, 0.7, b.d + 0.6);
+      pv.set(b.x, b.y + b.h + 0.35, b.z);
+      m4.compose(pv, q, sv);
+      caps.setMatrixAt(i, m4);
+    });
+    scene.add(bodies); scene.add(caps);
+  }
+  // Rooftop clutter: AC boxes + water-tower tanks.
+  const acList = cityData.roofProps.filter((r) => r.kind === 'ac');
+  const towerList = cityData.roofProps.filter((r) => r.kind === 'tower');
+  if (acList.length) {
+    const acMesh = new THREE.InstancedMesh(unitBox,
+      new THREE.MeshLambertMaterial({ color: 0x8a8580, flatShading: true }), acList.length);
+    acList.forEach((r, i) => {
+      q.setFromAxisAngle(up, 0);
+      sv.set(2.4 * r.s, 1.1 * r.s, 1.8 * r.s);
+      pv.set(r.x, r.y + 0.6 * r.s, r.z);
+      m4.compose(pv, q, sv);
+      acMesh.setMatrixAt(i, m4);
+    });
+    scene.add(acMesh);
+  }
+  if (towerList.length) {
+    const tankGeo = new THREE.CylinderGeometry(1.6, 1.6, 2.6, 8);
+    const towerMesh = new THREE.InstancedMesh(tankGeo,
+      new THREE.MeshLambertMaterial({ color: 0x7a6a55, flatShading: true }), towerList.length);
+    towerList.forEach((r, i) => {
+      q.setFromAxisAngle(up, 0);
+      sv.setScalar(r.s);
+      pv.set(r.x, r.y + 2.2 * r.s, r.z);
+      m4.compose(pv, q, sv);
+      towerMesh.setMatrixAt(i, m4);
+    });
+    scene.add(towerMesh);
+  }
+  // Streets: dark instanced slabs along the grid lines, flat zone only.
+  const segs = streetSegments(seed);
+  if (segs.length) {
+    const streetMesh = new THREE.InstancedMesh(unitBox,
+      new THREE.MeshLambertMaterial({ color: PALETTE.street, flatShading: true }), segs.length);
+    segs.forEach((s, i) => {
+      q.setFromAxisAngle(up, s.rot);
+      sv.set(14, 0.3, s.len);
+      pv.set(s.x, s.y + 0.15, s.z);
+      m4.compose(pv, q, sv);
+      streetMesh.setMatrixAt(i, m4);
+    });
+    scene.add(streetMesh);
+  }
+  // Streetlights: poles + warm lamps.
+  if (cityData.streetlights.length) {
+    const poleGeo = new THREE.CylinderGeometry(0.12, 0.12, 6, 5);
+    const poleMesh = new THREE.InstancedMesh(poleGeo,
+      new THREE.MeshLambertMaterial({ color: 0x3a3a3a }), cityData.streetlights.length);
+    const lampMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffe9a8 }), cityData.streetlights.length);
+    cityData.streetlights.forEach((l, i) => {
+      q.setFromAxisAngle(up, 0);
+      sv.setScalar(1);
+      pv.set(l.x, l.y + 3, l.z);
+      m4.compose(pv, q, sv);
+      poleMesh.setMatrixAt(i, m4);
+      pv.set(l.x, l.y + 6.2, l.z);
+      m4.compose(pv, q, sv);
+      lampMesh.setMatrixAt(i, m4);
+    });
+    scene.add(poleMesh); scene.add(lampMesh);
+  }
+  // Rubble cones at ruined buildings.
+  if (cityData.rubble.length) {
+    const rubbleMesh = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0),
+      new THREE.MeshLambertMaterial({ color: PALETTE.rubble, flatShading: true }), cityData.rubble.length);
+    cityData.rubble.forEach((r, i) => {
+      q.setFromAxisAngle(up, r.s);
+      sv.set(r.s, r.s * 0.6, r.s);
+      pv.set(r.x, r.y + 0.4 * r.s, r.z);
+      m4.compose(pv, q, sv);
+      rubbleMesh.setMatrixAt(i, m4);
+    });
+    scene.add(rubbleMesh);
+  }
+  // Park trees: the city's green, inside the park blocks.
+  const parkTreeList = parkTrees(seed, cityData);
+  if (parkTreeList.length) {
+    const pTrunk = new THREE.InstancedMesh(trunkGeo, trunkMat, parkTreeList.length);
+    const pCone = new THREE.InstancedMesh(coneGeo, coneMat, parkTreeList.length);
+    parkTreeList.forEach((t, i) => {
+      q.setFromAxisAngle(up, t.r);
+      sv.setScalar(t.s);
+      pv.set(t.x, t.y + 1.2 * t.s, t.z);
+      m4.compose(pv, q, sv);
+      pTrunk.setMatrixAt(i, m4);
+      pv.set(t.x, t.y + (3 + 4.5) * t.s, t.z);
+      m4.compose(pv, q, sv);
+      pCone.setMatrixAt(i, m4);
+    });
+    scene.add(pTrunk); scene.add(pCone);
+  }
+  // Burning buildings: flickering glow sprites + rising smoke columns.
+  const fireGlows = [];
+  const fireSmoke = [];
+  const smokeGeo = new THREE.IcosahedronGeometry(1, 0);
+  // Smoke is backlit at dusk: mid-grey-brown, never near-black, or the columns
+  // read as solid towers against the sky.
+  const smokeMatBase = new THREE.MeshBasicMaterial({ color: 0x6a625a, transparent: true, opacity: 0.4 });
+  for (const f of cityData.fires) {
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: sunGlowTexture(), color: PALETTE.fireGlow, transparent: true,
+      depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+    }));
+    glow.position.set(f.x, f.y + 4, f.z);
+    scene.add(glow);
+    fireGlows.push(glow);
+    for (let i = 0; i < 6; i += 1) {
+      const puff = new THREE.Mesh(smokeGeo, smokeMatBase.clone());
+      puff.userData = { x: f.x, y: f.y, z: f.z, scale: 4.5 * f.scale, phase: f.phase + i * 17, i };
+      scene.add(puff);
+      fireSmoke.push(puff);
+    }
+  }
+  // Searchlights: lamp + a long additive beam that sweeps the sky.
+  const searchlightGroups = [];
+  for (const sl of WAR.searchlights) {
+    const baseY = heightAt(sl.x, sl.z, seed);
+    const grp = new THREE.Group();
+    grp.position.set(sl.x, baseY + 2, sl.z);
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(3, 2, 3),
+      new THREE.MeshLambertMaterial({ color: 0x3a3a3a }));
+    housing.position.y = 1;
+    grp.add(housing);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6),
+      new THREE.MeshBasicMaterial({ color: PALETTE.searchlight }));
+    lamp.position.y = 2.5;
+    grp.add(lamp);
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(7, 1.5, 900, 8, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: PALETTE.searchlight, transparent: true, opacity: 0.1,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
+      }),
+    );
+    beam.position.y = 450;
+    grp.add(beam);
+    scene.add(grp);
+    searchlightGroups.push(grp);
+  }
+  // AA gun sites: concrete base + twin barrels, muzzles recorded for tracers.
+  const aaSites = [];
+  const aaRng = streamFor(seed, 'aa-yaw');
+  for (const site of WAR.aaSites) {
+    const baseY = heightAt(site.x, site.z, seed);
+    const grp = new THREE.Group();
+    grp.position.set(site.x, baseY, site.z);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(4, 5, 1.5, 10),
+      new THREE.MeshLambertMaterial({ color: 0x6a655e, flatShading: true }));
+    base.position.y = 0.75;
+    grp.add(base);
+    const mount = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.6, 2.4),
+      new THREE.MeshLambertMaterial({ color: 0x4a4640, flatShading: true }));
+    mount.position.y = 2.2;
+    grp.add(mount);
+    const yaw = aaRng() * Math.PI * 2;
+    const el = (52 + aaRng() * 10) * (Math.PI / 180);
+    const dir = new THREE.Vector3(
+      Math.sin(yaw) * Math.cos(el), Math.sin(el), -Math.cos(yaw) * Math.cos(el),
+    );
+    const barrelGeo = new THREE.CylinderGeometry(0.16, 0.22, 7, 6);
+    const barrelMat = new THREE.MeshLambertMaterial({ color: 0x2e2c2a });
+    for (const side of [-0.7, 0.7]) {
+      const barrel = new THREE.Mesh(barrelGeo, barrelMat);
+      const off = new THREE.Vector3(Math.cos(yaw) * side, 0, Math.sin(yaw) * side);
+      barrel.position.copy(off).addScaledVector(dir, 3.5).add(new THREE.Vector3(0, 3, 0));
+      barrel.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      grp.add(barrel);
+    }
+    scene.add(grp);
+    const muzzle = new THREE.Vector3(site.x, baseY + 3, site.z).addScaledVector(dir, 7);
+    aaSites.push({ x: site.x, y: baseY, z: site.z, muzzle });
+  }
+  // AA tracers: glowing streaks arcing from each gun toward a seeded aim point
+  // near the plane; flak puffs burst there. COSMETIC ONLY — no damage, no rule.
+  const aaTracers = [];
+  const tracerGeo = new THREE.BoxGeometry(0.5, 0.5, 7);
+  const tracerMat = new THREE.MeshBasicMaterial({
+    color: PALETTE.tracer, transparent: true, opacity: 0.95,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  aaSites.forEach((site, sIdx) => {
+    for (let k = 0; k < 5; k += 1) {
+      const mesh = new THREE.Mesh(tracerGeo, tracerMat);
+      scene.add(mesh);
+      aaTracers.push({ mesh, site: sIdx, muzzle: site.muzzle, k });
+    }
+  });
+  const aaFlak = [];
+  const flakGeo = new THREE.IcosahedronGeometry(1, 0);
+  aaSites.forEach((site, sIdx) => {
+    for (let j = 0; j < 2; j += 1) {
+      // A burst is a bright flash plus a few small smoke puffs — never a big
+      // dark ball, which read as a smudge on the sky in the first renders.
+      const flash = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: sunGlowTexture(), color: PALETTE.flakFlash, transparent: true,
+        depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0,
+      }));
+      flash.visible = false;
+      scene.add(flash);
+      const puffs = [];
+      for (let k = 0; k < 3; k += 1) {
+        const puff = new THREE.Mesh(flakGeo, new THREE.MeshBasicMaterial({
+          color: 0x5a534b, transparent: true, opacity: 0,
+        }));
+        puff.visible = false;
+        puff.userData.ox = (hash01(sIdx * 7 + j, k * 13) - 0.5) * 10;
+        puff.userData.oz = (hash01(sIdx * 11 + j, k * 17) - 0.5) * 10;
+        scene.add(puff);
+        puffs.push(puff);
+      }
+      aaFlak.push({ flash, puffs, site: sIdx, j });
+    }
+  });
+  // Distant blast glow on the horizon + its slow smoke column.
+  const explosionGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: sunGlowTexture(), color: PALETTE.explosionGlow, transparent: true,
+    depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0.3,
+  }));
+  explosionGlow.position.set(WAR.explosionGlow.x, WAR.explosionGlow.y, WAR.explosionGlow.z);
+  scene.add(explosionGlow);
+  const explosionSmoke = [];
+  for (let i = 0; i < 3; i += 1) {
+    const puff = new THREE.Mesh(smokeGeo, smokeMatBase.clone());
+    puff.userData = { x: WAR.explosionGlow.x, y: 20, z: WAR.explosionGlow.z, scale: 8, phase: i * 29, i };
+    scene.add(puff);
+    explosionSmoke.push(puff);
+  }
+  /** Seeded aim point near the plane: changes every 3 s of sim time, always
+   *  reproducible from the clock alone — the flak feels aimed, never hits.
+   *  Biased ahead of and above the plane, so bursts read in front of the nose
+   *  instead of smudging the chase camera. */
+  function aaAim(siteIdx, time, plane) {
+    const idx = Math.floor(time / 3);
+    const r = mulberry32((seed * 7919 + idx * 131 + siteIdx * 17 + 12345) >>> 0);
+    const fx = Math.sin(plane.heading), fz = -Math.cos(plane.heading);
+    return {
+      x: plane.pos.x + fx * 60 + (r() - 0.5) * 160,
+      y: plane.pos.y + 25 + r() * 45,
+      z: plane.pos.z + fz * 60 + (r() - 0.5) * 160,
+    };
+  }
 
   // Home strip buildings: hangar, control hut, lighthouse on the point.
   const home = STRIPS.tern;
@@ -390,8 +671,9 @@ export function createRenderer(canvas, seed) {
     sunGlow.scale.setScalar(1500 + warmth * 600);
     sunGlow.material.opacity = 0.85;
     // At dusk the whole dome reddens — the sky itself joins the sunset.
-    sky.material.color.setHSL(0.08, 0.35 * warmth, 1 - 0.12 * warmth);
-    scene.fog.color.setHSL(0.07, 0.55, 0.72 - warmth * 0.12);
+    // v3 war dusk: stronger, bloodier — the dome darkens as the sun dies.
+    sky.material.color.setHSL(0.06, 0.5 * warmth, 1 - 0.2 * warmth);
+    scene.fog.color.setHSL(0.05, 0.6, 0.62 - warmth * 0.16);
   }
 
   function updatePapi(papi, plane) {
@@ -472,6 +754,84 @@ export function createRenderer(canvas, seed) {
       );
       puff.scale.setScalar(1 + rise / 55);
       puff.material.opacity = 0.5 * fade;
+    });
+
+    // --- War city, all driven by game.time (deterministic, cosmetic only) ----
+    // Burning buildings: smoke columns rise and fade; glows flicker.
+    // Columns lean downwind and stay short, so they read as smoke, not towers.
+    fireSmoke.forEach((puff) => {
+      const rise = (game.time * 5 + puff.userData.phase) % 60;
+      const fade = 1 - rise / 60;
+      puff.position.set(
+        puff.userData.x + rise * 0.45,
+        puff.userData.y + rise,
+        puff.userData.z + rise * 0.15,
+      );
+      puff.scale.setScalar(puff.userData.scale * (1 + rise / 40));
+      puff.material.opacity = 0.4 * fade;
+    });
+    fireGlows.forEach((glow, i) => {
+      const f = cityData.fires[i];
+      const flick = 0.75 + 0.25 * Math.sin(game.time * 7 + f.phase);
+      glow.material.opacity = 0.55 * flick;
+      glow.scale.setScalar(26 * f.scale * flick);
+    });
+    // Searchlights sweep the sky.
+    searchlightGroups.forEach((grp, i) => {
+      const sl = WAR.searchlights[i];
+      grp.rotation.z = 0.45 * Math.sin(game.time * 0.22 + sl.phase);
+      grp.rotation.x = 0.35 * Math.cos(game.time * 0.17 + sl.phase * 1.3);
+    });
+    // AA fire: tracer streaks arc from each gun toward a seeded aim point near
+    // the plane, and flak puffs burst there. Never damage, never a rule.
+    aaTracers.forEach((tr) => {
+      const cycle = 2.2;
+      const u = ((game.time / cycle) + tr.k / 5) % 1;
+      const aim = aaAim(tr.site, game.time, p);
+      const px = tr.muzzle.x + (aim.x - tr.muzzle.x) * u;
+      const py = tr.muzzle.y + (aim.y - tr.muzzle.y) * u + Math.sin(u * Math.PI) * 40;
+      const pz = tr.muzzle.z + (aim.z - tr.muzzle.z) * u;
+      tr.mesh.position.set(px, py, pz);
+      tr.mesh.lookAt(aim.x, aim.y, aim.z);
+      tr.mesh.visible = u < 0.96;
+    });
+    aaFlak.forEach((fl) => {
+      const cycle = 3.4;
+      const u = ((game.time / cycle) + fl.j / 2) % 1;
+      const life = 1.6 / cycle; // fraction of the cycle the burst lives
+      if (u < life) {
+        const v = u / life;
+        const aim = aaAim(fl.site, game.time, p);
+        // Bright flash first, then small drifting smoke puffs.
+        fl.flash.position.set(aim.x, aim.y, aim.z);
+        fl.flash.scale.setScalar(40 + v * 30);
+        fl.flash.material.opacity = v < 0.25 ? 0.9 * (1 - v / 0.25) : 0;
+        fl.flash.visible = v < 0.25;
+        fl.puffs.forEach((puff) => {
+          puff.position.set(aim.x + puff.userData.ox, aim.y + v * 8, aim.z + puff.userData.oz);
+          puff.scale.setScalar(2 + v * 4);
+          puff.material.opacity = 0.4 * (1 - v);
+          puff.visible = true;
+        });
+      } else {
+        fl.flash.visible = false;
+        fl.puffs.forEach((puff) => { puff.visible = false; });
+      }
+    });
+    // Distant blast glow on the horizon, slow pulsing, with its smoke column.
+    const blast = 0.3 + 0.25 * Math.max(0, Math.sin(game.time * 0.35)) ** 2;
+    explosionGlow.material.opacity = blast;
+    explosionGlow.scale.setScalar(420 + 80 * Math.sin(game.time * 0.35));
+    explosionSmoke.forEach((puff) => {
+      const rise = (game.time * 2 + puff.userData.phase) % 120;
+      const fade = 1 - rise / 120;
+      puff.position.set(
+        puff.userData.x + rise * 0.2,
+        puff.userData.y + rise,
+        puff.userData.z + rise * 0.08,
+      );
+      puff.scale.setScalar(puff.userData.scale * (1 + rise / 60));
+      puff.material.opacity = 0.35 * fade;
     });
 
     // PAPI for the strip being approached.

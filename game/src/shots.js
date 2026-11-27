@@ -81,6 +81,10 @@ function runForward(game, maxSeconds, stopWhen, tick) {
 function stageCover(game) {
   startMission(game, 1);
   const homeHeading = STRIPS.tern.heading;
+  // v2 staging (kept): level flight toward ring 3, ring dead ahead. The v3
+  // takeoff-over-the-city experiment FAILED — during the climb-out the chase
+  // camera looks along the plane's pitch and the plane drops out of the bottom
+  // of the frame, leaving a dark sky. Do not re-stage the cover to the climb.
   return runForward(game, 120, (g) => {
     if (g.nextRing !== 2) return false;
     const r = g.rings[2];
@@ -102,10 +106,12 @@ function stageCover(game) {
 function stageRings(game) {
   startMission(game, 1);
   const homeHeading = STRIPS.tern.heading;
-  return runForward(game, 150, (g) => {
-    if (g.nextRing !== 5) return false;
-    const r = g.rings[5];
-    return dist3(g.plane, r) < 200;
+  // v3: capture at the LAST ring (ring 8) instead of ring 6 — the plane threads
+  // the hoop with Gull Town on the island ahead, so the city joins the slalom.
+  return runForward(game, 180, (g) => {
+    if (g.nextRing !== 7) return false;
+    const r = g.rings[7];
+    return dist3(g.plane, r) < 250;
   }, (g) => {
     const target = g.nextRing < g.rings.length
       ? g.rings[g.nextRing]

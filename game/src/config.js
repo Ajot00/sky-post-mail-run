@@ -57,18 +57,55 @@ export const SUN = { startDeg: 14, endDeg: -1 };
 // --- Wind ------------------------------------------------------------------
 export const WIND = { fromDeg: 315, speedKt: 8, gustKt: 4 };
 
+// --- City districts (v3: the war-torn city below) -------------------------
+// Each district flattens the terrain toward its strip's elevation (see terrain.js
+// cityBlendAt) and hosts a seeded street grid. Cities flank the airfields:
+// no building within 110 m of a strip centreline, none inside the approach
+// funnels (|across| < 150 m, ±500 m beyond each runway end).
+export const CITY = {
+  tern: { cx: -1500, cz: 1000, radius: 700, flatRadius: 525, block: 99, street: 14, hMin: 12, hMax: 55, strip: 'tern', town: false },
+  gull: { cx: 1600, cz: -1500, radius: 450, flatRadius: 330, block: 84, street: 14, hMin: 8, hMax: 22, strip: 'gull', town: true },
+};
+// --- War dressing (v3, Battlefield reference, dramatic dusk) ---------------
+// AA sites flank the cities (outside all clearances) and fire COSMETIC tracer
+// streams + flak bursts at the plane's area: they never damage, never change a
+// rule — the sky, the fuel gauge and the sun are still the only antagonists.
+export const WAR = {
+  aaSites: [
+    { x: -1950, z: 650 }, { x: -1050, z: 1450 }, { x: -1900, z: 1500 }, // Tern
+    { x: 1250, z: -1150 }, { x: 1950, z: -1850 }, // Gull Town
+  ],
+  searchlights: [
+    { x: -1300, z: 800, phase: 0.0 }, { x: -1750, z: 1250, phase: 2.1 },
+    { x: 1791, z: -1661, phase: 4.2 }, // 250 m off the Gull centreline, clear of the funnel
+  ],
+  ruinedFrac: 0.16, // fraction of Tern buildings left ruined (collapsed tops, rubble)
+  burningTern: 6, burningGull: 2, // buildings on fire, with smoke columns
+  explosionGlow: { x: 2600, z: -800, y: 60 }, // distant blast glow on the horizon
+};
+
 // --- Palette (golden hour, one style) --------------------------------------
 // v2 polish: deeper sunset sky, dark basalt volcano, shallow-water foam band,
 // glowing rings and a warmer sea gradient. All presentation — no sim numbers.
+// v3 war: dramatic blood-orange dusk, urban grey city ground, lit windows,
+// fire glow, smoke, searchlights, AA tracers.
 export const PALETTE = {
   skyTop: 0x4f6aa8, skyHorizon: 0xff9e5e, sun: 0xffb347, sunDisc: 0xffdf8a,
   sea: 0x2e7f86, seaDeep: 0x1e5a68, seaShallow: 0x55b8ac, foam: 0xeef7f2,
   sand: 0xe8d29a, grass: 0x6fae5a, grassDark: 0x4f8f46, grassLight: 0x86c06a,
   rock: 0x8a7f74, basalt: 0x463b34, craterGlow: 0xff6a1e, snow: 0xf2f4f6,
   pine: 0x2f6b3a, pineTrunk: 0x6b4a2f,
-  strip: 0x3d4a2e, stripLine: 0xf5f2e6, planeCream: 0xf3e6c8, planeCoral: 0xe86a5a,
+  strip: 0x3d3d3a, stripLine: 0xf5f2e6, planeCream: 0xf3e6c8, planeCoral: 0xe86a5a,
   ring: 0xffb454, ringGlow: 0xffc46b, cloudPink: 0xf7c0b8, sunGlow: 0xff9a3d,
   hudWhite: '#ffffff', hudAmber: '#ffb454', hudRed: '#ff5a4e', hudGreen: '#7ee787',
+  // v3 war city: urban ground, facades, lit windows, fire, smoke, beams, tracers.
+  // Ground greys are kept light: at dusk the shaded side of the city goes
+  // near-black if the base colour is dark (first v3 landing shot proved it).
+  cityGround: 0x8d867a, cityGroundDark: 0x6f6a5e, street: 0x4a463f,
+  facadeA: 0x9a7f66, facadeB: 0x6e6258, facadeC: 0x4c4a55,
+  roof: 0x3a3430, windowLit: 0xffd27a, rubble: 0x55504a,
+  fireGlow: 0xff7a1e, fireCore: 0xffc46b, smoke: 0x35322e,
+  searchlight: 0xfff2c0, tracer: 0xffc46b, flakFlash: 0xff8a3d, explosionGlow: 0xff5a1e,
 };
 
 // --- Missions ---------------------------------------------------------------

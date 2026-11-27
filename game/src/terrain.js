@@ -2,8 +2,8 @@
 // and every placement (trees, rocks, strips, rings, windsock) all read heightAt(x, z).
 // Never raycast for ground height; never hard-code a terrain height elsewhere.
 import THREE from './three-shim.js';
-import { MAP, STRIPS, WORLD_SIZE, PALETTE } from './config.js';
-import { fbm, ridged, clamp, smoothstep, streamFor } from './random.js';
+import { MAP, STRIPS, WORLD_SIZE, PALETTE, CITY } from './config.js';
+import { fbm, ridged, clamp, smoothstep, streamFor, mulberry32 } from './random.js';
 
 const SEED = 7;
 let stripElev = {}; // filled by initStrips() before heightAt is used with flattening
@@ -67,7 +67,37 @@ export function heightAt(x, z, seed = SEED) {
       h = h + (stripElevation(key) - h) * blend;
     }
   }
+  // City plateau: inside a district the ground flattens toward that district's
+  // strip elevation (dead flat within flatRadius, smoothstep out to radius), so
+  // streets and buildings sit cleanly instead of floating on a hillside.
+  const cb = cityBlendAt(x, z);
+  if (cb > 0) {
+    const key = cityDistrictAt(x, z);
+    const elev = stripElevation(CITY[key].strip);
+    h = h + (elev - h) * cb;
+  }
   return h;
+}
+
+/** City flattening factor at (x, z): 1 deep inside a district, 0 outside. */
+export function cityBlendAt(x, z) {
+  let b = 0;
+  for (const key of Object.keys(CITY)) {
+    const d = CITY[key];
+    const dist = Math.hypot(x - d.cx, z - d.cz);
+    if (dist < d.flatRadius) b = Math.max(b, 1);
+    else if (dist < d.radius) b = Math.max(b, 1 - smoothstep(d.flatRadius, d.radius, dist));
+  }
+  return b;
+}
+
+/** District key containing (x, z), or null. */
+export function cityDistrictAt(x, z) {
+  for (const key of Object.keys(CITY)) {
+    const d = CITY[key];
+    if (Math.hypot(x - d.cx, z - d.cz) < d.radius) return key;
+  }
+  return null;
 }
 
 /** Approximate slope (0 flat .. 1 vertical) from finite differences. */
@@ -80,6 +110,28 @@ export function slopeAt(x, z, seed = SEED) {
 
 function colourFor(h, slope, x, z, seed = SEED) {
   const c = new THREE.Color();
+  // City ground: urban grey with a seeded tonal patchwork, so the districts read
+  // as built-up land from the air instead of meadow. The tone also varies per
+  // street-grid block, so the grid reads from the air even where no building
+  // stands on a block.
+  const cb = cityBlendAt(x, z);
+  if (cb > 0.3) {
+    const n = fbm(x * 0.05 + 11, z * 0.05, seed + 9, 2) * 0.5 + 0.5;
+    c.setHex(PALETTE.cityGround);
+    c.lerp(new THREE.Color(PALETTE.cityGroundDark), n * 0.7);
+    const key = cityDistrictAt(x, z);
+    if (key) {
+      const d = CITY[key];
+      const cell = d.block + d.street;
+      const ix = Math.floor((x - (d.cx - d.radius)) / cell);
+      const iz = Math.floor((z - (d.cz - d.radius)) / cell);
+      const bh = mulberry32(((ix * 73856093) ^ (iz * 19349663) ^ (seed * 83492791)) >>> 0)();
+      c.lerp(new THREE.Color(PALETTE.cityGroundDark), bh * 0.35);
+    }
+    const v = 0.94 + ((h * 13.7) % 1) * 0.12;
+    c.multiplyScalar(v);
+    return c;
+  }
   if (h < 2) c.setHex(PALETTE.sand);
   else if (h < 60 && slope < 0.55) {
     // Grass patchwork: low-frequency noise blends three greens so fields read as
@@ -237,6 +289,7 @@ export function scatterPlacements(seed = SEED) {
     const h = heightAt(x, z, seed);
     if (h < 2.5 || h > 58) continue;
     if (slopeAt(x, z, seed) > 0.4) continue;
+    if (cityBlendAt(x, z) > 0.3) continue; // city district: park trees come from city.js
     let nearStrip = false;
     for (const key of Object.keys(STRIPS)) if (stripDistance(STRIPS[key], x, z).dist < 70) nearStrip = true;
     if (nearStrip) continue;
@@ -248,6 +301,7 @@ export function scatterPlacements(seed = SEED) {
     const x = (rng() - 0.5) * WORLD_SIZE, z = (rng() - 0.5) * WORLD_SIZE;
     const h = heightAt(x, z, seed);
     if (h < 1 || h > 150) continue;
+    if (cityBlendAt(x, z) > 0.5) continue; // no boulders in the streets
     rocks.push({ x, z, y: h, s: 1 + rng() * 2.4, r: rng() * Math.PI * 2 });
   }
   return { trees, rocks };
