@@ -1,7 +1,7 @@
 // Screenshot staging: plays the real rules forward from seed 7 with a deterministic
 // autopilot (the same fixed-step sim a player flies), then returns the scene to paint.
 // A shot is what a short real game looks like — no teleporting, no hand-placed state.
-import { STEP, KT, STRIPS } from './config.js';
+import { STEP, KT, STRIPS, RINGS } from './config.js';
 import { steerToward, bearingTo, distanceTo } from './flight.js';
 import { createGame, startMission, stepGame, stripStart, EVENT_CRASH, EVENT_LANDED } from './world.js';
 import { stripElevation } from './terrain.js';
@@ -81,37 +81,34 @@ function runForward(game, maxSeconds, stopWhen, tick) {
 function stageCover(game) {
   startMission(game, 1);
   const homeHeading = STRIPS.tern.heading;
-  // v2 staging (kept): level flight toward ring 3, ring dead ahead. The v3
-  // takeoff-over-the-city experiment FAILED — during the climb-out the chase
-  // camera looks along the plane's pitch and the plane drops out of the bottom
-  // of the frame, leaving a dark sky. Do not re-stage the cover to the climb.
-  return runForward(game, 120, (g) => {
-    if (g.nextRing !== 2) return false;
-    const r = g.rings[2];
-    return dist3(g.plane, r) < 210;
-  }, (g) => {
-    const target = g.nextRing < g.rings.length
-      ? g.rings[g.nextRing]
-      : { x: STRIPS.tern.x, y: stripElevation('tern') + 40, z: STRIPS.tern.z };
-    // First leg starts at the takeoff point itself: the plane is ON the line from
-    // liftoff, so it joins the course before ring 1 instead of after it.
+  const elev = stripElevation('tern');
+  // v3.1: LOW level pass over Tern City — the plane holds ~40 m (rooftop
+  // height) instead of climbing to ring altitude, so the city fills the frame
+  // instead of sitting on the horizon. Capture at the searchlight on the
+  // departure line (283 m out), ring 1 dead ahead. The v3 climb-out re-stage
+  // failed (camera looks along the pitch, plane drops out of frame) — a level
+  // low pass never pitches up, so the plane stays in frame.
+  const lowTarget = { x: RINGS[0].x, y: elev + 40, z: RINGS[0].z };
+  const beam = { x: -1300, y: elev + 40, z: 800 }; // searchlight, on the line
+  return runForward(game, 120, (g) => dist3(g.plane, beam) < 90, (g) => {
     const takeoff = stripStart('tern');
-    const from = g.nextRing === 0
-      ? { x: takeoff.x, y: target.y, z: takeoff.z }
-      : g.rings[g.nextRing - 1];
-    return lineCtl(g, from, target, CRUISE_KT, 150, homeHeading);
+    const from = { x: takeoff.x, y: lowTarget.y, z: takeoff.z };
+    return lineCtl(g, from, lowTarget, CRUISE_KT, 150, homeHeading);
   });
 }
 
 function stageRings(game) {
   startMission(game, 1);
   const homeHeading = STRIPS.tern.heading;
-  // v3: capture at the LAST ring (ring 8) instead of ring 6 — the plane threads
-  // the hoop with Gull Town on the island ahead, so the city joins the slalom.
+  // v3.1: thread RING 1, not ring 8 — ring 1 sits over Tern City (tall
+  // buildings, searchlight beam 140 m away), while ring 8 only had low-rise
+  // Gull Town 860 m away. Capture 120 m out so the ring reads big in the
+  // centre (100 m caught the plane mid-bank; 150 m left the ring small).
+  // The city fills the bottom of the frame below the hoop.
   return runForward(game, 180, (g) => {
-    if (g.nextRing !== 7) return false;
-    const r = g.rings[7];
-    return dist3(g.plane, r) < 250;
+    if (g.nextRing !== 0) return false;
+    const r = g.rings[0];
+    return dist3(g.plane, r) < 120;
   }, (g) => {
     const target = g.nextRing < g.rings.length
       ? g.rings[g.nextRing]
@@ -140,9 +137,13 @@ function stageLanding(game) {
   let onFinal = false; // LATCHED: once final engages it never flips back to enroute,
   // or the turn onto final (which carries the plane >400 m past the gate) re-arms
   // enroute and the plane orbits the gate forever.
+  // v3.1: capture CLOSE (110 m out — was 280 m) so the runway reads bigger
+  // and the PAPI is legible. 70 m went dark (plane skims the rising ground at
+  // ~2 m AGL there and the chase camera ends up inside the terrain); 150 m
+  // left the strip a thin line. Gull Town flanks the approach at the sides.
   return runForward(game, 300, (g) => {
     const d = distanceTo(g.plane.pos.x, g.plane.pos.z, thr.x, thr.z);
-    return d < 280;
+    return d < 110;
   }, (g) => {
     const p = g.plane;
     const dGate = distanceTo(p.pos.x, p.pos.z, gate.x, gate.z);
@@ -167,9 +168,15 @@ function stageCockpit(game) {
   const elev = stripElevation('ember');
   const from = { x: STRIPS.tern.x, y: elev + 150, z: STRIPS.tern.z };
   const to = { x: strip.x, y: elev + 150, z: strip.z };
+  // v3.1: capture EARLY, still low over Tern City — the city + war fill the
+  // canopy instead of open sea. The plane climbs gently toward 150 m, so at
+  // ~250 m out it is still at rooftop height over the streets, deep inside
+  // the city (buildings ahead on both sides), searchlight beam and tracers
+  // ahead, Ember volcano small on the horizon.
+  const takeoff = stripStart('tern');
   return runForward(game, 200, (g) => {
-    const d = distanceTo(g.plane.pos.x, g.plane.pos.z, strip.x, strip.z);
-    return d < 900;
+    const d = distanceTo(g.plane.pos.x, g.plane.pos.z, takeoff.x, takeoff.z);
+    return d > 250;
   }, (g) => lineCtl(g, from, to, 110, 300, STRIPS.tern.heading));
 }
 
