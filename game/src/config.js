@@ -1,0 +1,76 @@
+// SKY POST: The Last Mail Run — every tuning number, colour and mission fact in one place.
+// Units inside the sim are SI (metres, m/s, radians). The HUD converts to knots / feet.
+// Numbers are tuned for feel, not certification: a mail plane should feel eager, not exact.
+export const STEP = 1 / 60;
+export const BEST_KEY = 'skypost.best';
+export const DEFAULT_SEED = 7;
+
+// --- World ---------------------------------------------------------------
+export const WORLD_SIZE = 6000; // metres, square sea centred on (0, 0)
+export const SEA_LEVEL = 0;
+export const MAP = {
+  tern: { x: -1500, z: 1000, radius: 1150, peak: 55 },
+  gull: { x: 1600, z: -1500, radius: 780, peak: 72 },
+  ember: { x: 2400, z: 600, radius: 980, peak: 195 },
+  islets: [
+    { x: -800, z: -600, radius: 180, peak: 11 },
+    { x: -200, z: 650, radius: 150, peak: 8 },
+    { x: 500, z: 350, radius: 210, peak: 13 },
+    { x: 1000, z: -350, radius: 160, peak: 9 },
+    { x: -450, z: -1250, radius: 220, peak: 15 },
+    { x: 1450, z: 350, radius: 140, peak: 8 },
+  ],
+};
+
+// --- Strips (heading in degrees, 0 = north, clockwise) -------------------
+export const STRIPS = {
+  tern: { name: 'TERN ATOLL', x: -1500, z: 1000, heading: 90, length: 350, width: 26, label: '09/27 · 350 m' },
+  gull: { name: 'GULL ISLE', x: 1600, z: -1500, heading: 140, length: 220, width: 20, label: '14/32 · 220 m' },
+  ember: { name: 'EMBER ISLE', x: 1950, z: 900, heading: 50, length: 300, width: 22, label: '05/23 · 300 m' },
+};
+
+// --- Mail rings, mission 1 (y = metres above sea) ------------------------
+export const RINGS = [
+  { x: -1200, z: 700, y: 80 }, { x: -900, z: 400, y: 100 }, { x: -600, z: 150, y: 110 },
+  { x: -300, z: -100, y: 90 }, { x: 0, z: -300, y: 120 }, { x: 300, z: -500, y: 100 },
+  { x: 600, z: -750, y: 90 }, { x: 900, z: -1000, y: 110 },
+];
+export const RING_RADIUS = 12;
+
+// --- Aircraft (WREN-7) ----------------------------------------------------
+export const PLANE = {
+  mass: 1200, maxThrust: 5400, dragK: 1.02, gearDrag: 0.38, flapDrag: [0, 0.28, 0.55],
+  flapLift: [1, 1.12, 1.25], brakeDrag: 1.35,
+  stallKt: 55, takeoffKt: 65, cruiseKt: 110, neverExceedKt: 160,
+  climbPitch: 0.14, gearHeight: 1.2,
+};
+export const KT = 0.514444; // m/s per knot
+export const FT = 0.3048; // metres per foot
+export const G = 9.81;
+
+// --- Resources -------------------------------------------------------------
+export const FUEL = { start: 100, baseBurn: 0.02, fullBurn: 0.30, refuelSeconds: 20 };
+export const DAMAGE = { hardSink: 3.5, crashSink: 6, repairTo: 40, repairSeconds: 60 };
+export const SHIFT = { daylight: 1440, missionDaylight: { 1: 480, 2: 600, 3: 900, 4: 9999 } };
+export const SUN = { startDeg: 14, endDeg: -1 };
+
+// --- Wind ------------------------------------------------------------------
+export const WIND = { fromDeg: 315, speedKt: 8, gustKt: 4 };
+
+// --- Palette (golden hour, one style) --------------------------------------
+export const PALETTE = {
+  skyTop: 0x7d9cc4, skyHorizon: 0xffc98a, sun: 0xffb347, sunDisc: 0xffdf8a,
+  sea: 0x2e7f86, seaDeep: 0x1d5a66, sand: 0xe8d29a, grass: 0x6fae5a, grassDark: 0x4f8f46,
+  rock: 0x8a7f74, snow: 0xf2f4f6, pine: 0x2f6b3a, pineTrunk: 0x6b4a2f,
+  strip: 0x3d4a2e, stripLine: 0xf5f2e6, planeCream: 0xf3e6c8, planeCoral: 0xe86a5a,
+  ring: 0xffb454, hudWhite: '#ffffff', hudAmber: '#ffb454', hudRed: '#ff5a4e', hudGreen: '#7ee787',
+};
+
+// --- Missions ---------------------------------------------------------------
+export const MISSIONS = {
+  1: { name: "Postman's Slalom", brief: 'Fly 8 mail rings over the lagoon, then land home.', rings: true },
+  2: { name: 'Short-Strip Landing', brief: 'Land on Gull Isle — 220 m of grass, crosswind.', strip: 'gull' },
+  3: { name: 'Dusk Parcel Run', brief: 'Deliver the Ember parcel before the sun is gone.', strip: 'ember' },
+  4: { name: 'Free Flight', brief: 'No parcels, no clock. Just fly.', free: true },
+};
+export const SCORE = { ring: 100, ringCentre: 50, missedRing: -25, landing: 200, delivery: 500, deadStick: 300 };
