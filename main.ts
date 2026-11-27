@@ -1,4 +1,4 @@
-// SKY POST: The Last Mail Run — the hand-in program (Node 22, standard library only).
+// SKY EMBER: Dusk Intercept — the hand-in program (Node 22, standard library only).
 // The game is plain static files under game/ (Three.js r160 vendored, ES modules, no build
 // step, no network request). This program copies game/ and screenshots/ from beside this
 // file into /output (or MAKEFUN_OUTPUT_DIR outside the grader) and writes

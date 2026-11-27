@@ -1,4 +1,4 @@
-// SKY POST: The Last Mail Run — every tuning number, colour and mission fact in one place.
+// SKY EMBER: Dusk Intercept — every tuning number, colour and mission fact in one place.
 // Units inside the sim are SI (metres, m/s, radians). The HUD converts to knots / feet.
 // Numbers are tuned for feel, not certification: a mail plane should feel eager, not exact.
 export const STEP = 1 / 60;
@@ -37,7 +37,7 @@ export const RINGS = [
 ];
 export const RING_RADIUS = 12;
 
-// --- Aircraft (WREN-7) ----------------------------------------------------
+// --- Aircraft (EMBER-7) ---------------------------------------------------
 export const PLANE = {
   mass: 1200, maxThrust: 5400, dragK: 1.02, gearDrag: 0.38, flapDrag: [0, 0.28, 0.55],
   flapLift: [1, 1.12, 1.25], brakeDrag: 1.35,
