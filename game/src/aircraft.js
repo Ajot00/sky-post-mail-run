@@ -1,4 +1,4 @@
-// EMBER-7, the fighter jet: built from three.js primitives only — gunmetal
+// EMBER-7, the fighter jet: built from three.js primitives only — white
 // fuselage, swept low wing, twin canted fins, afterburner glow, one coral
 // accent on the wingtips (a nod to the old mail livery). No model files, no
 // textures except one tiny canvas texture for the tail registration, drawn by code.
@@ -29,9 +29,11 @@ function registrationTexture() {
 export function buildAircraft() {
   const group = new THREE.Group();
   group.name = 'ember-7';
-  // v3.4-jet: Standard material, roughness 0.4 / metalness 0.2 — the fuselage
-  // catches warm edge highlights from the low sun (rim light), same as v3.3.
-  const gunmetal = new THREE.MeshStandardMaterial({ color: 0x4b525c, roughness: 0.4, metalness: 0.2, flatShading: true });
+  // v3.4-white: white livery (0xf2f4f6 — reads white, a touch off pure so the
+  // flat-shaded facets still shade). Standard material, roughness 0.4 /
+  // metalness 0.2 — the fuselage catches warm edge highlights from the low
+  // sun (rim light), same as v3.3.
+  const white = new THREE.MeshStandardMaterial({ color: 0xf2f4f6, roughness: 0.4, metalness: 0.2, flatShading: true });
   const dark = new THREE.MeshStandardMaterial({ color: 0x23272e, roughness: 0.4, metalness: 0.2, flatShading: true });
   const coral = new THREE.MeshStandardMaterial({ color: PALETTE.planeCoral, roughness: 0.4, metalness: 0.2, flatShading: true });
   const glass = new THREE.MeshStandardMaterial({ color: 0x10151c, roughness: 0.15, metalness: 0.6, flatShading: true });
@@ -40,11 +42,11 @@ export function buildAircraft() {
   // These parts form the cabin shell: in cockpit mode the camera sits inside
   // them, so they are hidden there (their inner faces would block the view).
   const shell = new THREE.Group();
-  const fus = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.45, 5.6, 10), gunmetal);
+  const fus = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.45, 5.6, 10), white);
   fus.rotation.x = Math.PI / 2;
   fus.position.z = 0.4;
   shell.add(fus);
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.62, 2.3, 10, 1, true), gunmetal);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.62, 2.3, 10, 1, true), white);
   nose.rotation.x = -Math.PI / 2;
   nose.position.z = -3.35;
   shell.add(nose);
@@ -58,7 +60,7 @@ export function buildAircraft() {
   // Swept low wing: one panel per side, tips swept aft. Span ~9.8, same class
   // as the old 11 m high wing, so the silhouette and the shot framing hold.
   for (const sx of [-1, 1]) {
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.22, 1.7), gunmetal);
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.22, 1.7), white);
     wing.position.set(sx * 2.7, -0.15, 0.35);
     wing.rotation.y = -sx * 0.5;
     group.add(wing);
@@ -82,11 +84,11 @@ export function buildAircraft() {
   group.add(navLights);
   // Twin tail: canted vertical fins + swept horizontal stabilators.
   for (const sx of [-1, 1]) {
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.8, 1.3), gunmetal);
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.8, 1.3), white);
     fin.position.set(sx * 0.55, 1.05, 3.0);
     fin.rotation.z = -sx * 0.12;
     group.add(fin);
-    const stab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 1.0), gunmetal);
+    const stab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 1.0), white);
     stab.position.set(sx * 1.35, 0.35, 3.1);
     stab.rotation.y = -sx * 0.45;
     group.add(stab);
