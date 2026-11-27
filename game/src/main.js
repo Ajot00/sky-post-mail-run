@@ -187,7 +187,7 @@ function runGame() {
   window.addEventListener('keydown', () => audio.unlock(), { once: true });
   window.addEventListener('mousedown', () => audio.unlock(), { once: true });
 
-  announce('Sky Post. Press Space to start the round.');
+  announce('Sky Ember. Press Space to start the intercept.');
   requestAnimationFrame(frame);
 }
 

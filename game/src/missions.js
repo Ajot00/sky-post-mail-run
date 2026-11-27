@@ -38,7 +38,7 @@ export function objectiveFor(game) {
   if (game.missionId === 1) {
     if (game.nextRing < game.rings.length) {
       const r = game.rings[game.nextRing];
-      return { x: r.x, y: r.y, z: r.z, label: `RING ${game.nextRing + 1}/8` };
+      return { x: r.x, y: r.y, z: r.z, label: `GATE ${game.nextRing + 1}/8` };
     }
     const s = STRIPS.tern;
     return { x: s.x, y: stripElevation('tern') + 5, z: s.z, label: 'LAND HOME · TERN' };

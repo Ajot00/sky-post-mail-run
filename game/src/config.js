@@ -103,16 +103,16 @@ export const PALETTE = {
   // near-black if the base colour is dark (first v3 landing shot proved it).
   cityGround: 0x8d867a, cityGroundDark: 0x6f6a5e, street: 0x4a463f,
   facadeA: 0x9a7f66, facadeB: 0x6e6258, facadeC: 0x4c4a55,
-  roof: 0x3a3430, windowLit: 0xffd27a, rubble: 0x55504a,
+  roof: 0x8a6b52, windowLit: 0xffd27a, rubble: 0x55504a,
   fireGlow: 0xff7a1e, fireCore: 0xffc46b, smoke: 0x35322e,
   searchlight: 0xfff2c0, tracer: 0xffc46b, flakFlash: 0xff8a3d, explosionGlow: 0xff5a1e,
 };
 
 // --- Missions ---------------------------------------------------------------
 export const MISSIONS = {
-  1: { name: "Postman's Slalom", brief: 'Fly 8 mail rings over the lagoon, then land home.', rings: true },
+  1: { name: "Target Slalom", brief: 'Thread 8 target gates over the lagoon, then land home.', rings: true },
   2: { name: 'Short-Strip Landing', brief: 'Land on Gull Isle — 220 m of grass, crosswind.', strip: 'gull' },
-  3: { name: 'Dusk Parcel Run', brief: 'Deliver the Ember parcel before the sun is gone.', strip: 'ember' },
-  4: { name: 'Free Flight', brief: 'No parcels, no clock. Just fly.', free: true },
+  3: { name: 'Ember Intercept', brief: 'Intercept the Ember target before the sun is gone.', strip: 'ember' },
+  4: { name: 'Free Flight', brief: 'No targets, no clock. Just fly.', free: true },
 };
 export const SCORE = { ring: 100, ringCentre: 50, missedRing: -25, landing: 200, delivery: 500, deadStick: 300 };

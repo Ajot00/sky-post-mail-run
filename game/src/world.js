@@ -141,7 +141,7 @@ export function stepGame(game, ctl, dt) {
     const speedKt = p.groundSpeed / KT;
     const onStrip = strip && strip.onStrip;
     if (ground <= 0.5 && !onStrip) {
-      game.crash = { cause: 'water', text: `You ditched in the bay at ${Math.round(speedKt)} kt — the mail got wet.` };
+      game.crash = { cause: 'water', text: `You ditched in the bay at ${Math.round(speedKt)} kt — EMBER-07 is down.` };
       game.events |= EVENT_CRASH;
     } else if (sink > DAMAGE.crashSink || (!onStrip && sink > DAMAGE.hardSink)) {
       const place = onStrip ? 'the strip' : 'the ridge';
@@ -180,7 +180,7 @@ export function stepGame(game, ctl, dt) {
       game.ringsHit += 1;
       game.nextRing += 1;
       game.events |= EVENT_RING;
-      game.message = scored.centreBonus > 30 ? `RING ${game.ringsHit}/8 — +${scored.points} CENTRE!` : `RING ${game.ringsHit}/8 — +${scored.points}`;
+      game.message = scored.centreBonus > 30 ? `GATE ${game.ringsHit}/8 — +${scored.points} CENTRE!` : `GATE ${game.ringsHit}/8 — +${scored.points}`;
       game.messageUntil = game.time + 2.5;
     }
   }
@@ -200,7 +200,7 @@ export function stepGame(game, ctl, dt) {
 
   // --- Daylight gone: the shift is over. ------------------------------------
   if (game.daylight <= 0 && !game.crash && game.missionId !== 4) {
-    game.crash = { cause: 'dusk', text: 'The sun is gone — the mail round ends in the dark.' };
+    game.crash = { cause: 'dusk', text: 'The sun is gone — the intercept ends in the dark.' };
     game.events |= EVENT_CRASH;
   }
   return game.events;
@@ -227,7 +227,7 @@ function landPlane(game, strip, speedKt, sink) {
     if (game.missionId === 3) game.delivered = true;
     game.message = deadStickBonus
       ? `DEAD-STICK HERO! Landed with dry tanks — +${pts}`
-      : `Stamped! ${STRIPS[key].name} — +${pts}`;
+      : `Target cleared! ${STRIPS[key].name} — +${pts}`;
     game.messageUntil = game.time + 4;
   } else if (key) {
     game.message = `Landed at ${STRIPS[key].name} — not the target strip. Refuel here, then go.`;

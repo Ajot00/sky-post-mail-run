@@ -196,7 +196,7 @@ export function createHud(canvas) {
     const mm = Math.floor(game.daylight / 60), ss = Math.floor(game.daylight % 60);
     const daylightText = game.missionId === 4 ? 'FREE FLIGHT' : `DAYLIGHT ${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
     // Below the heading tape (which spans the top centre), so nothing overlaps it.
-    text(`PARCEL ${game.stamps}/3  ·  ${m.name.toUpperCase()}`, 24, 96, 26, WHITE);
+    text(`TARGET ${game.stamps}/3  ·  ${m.name.toUpperCase()}`, 24, 96, 26, WHITE);
     if (objective) text(`${objective.label}`, 24, 124, 20, AMBER);
     // Daylight bar.
     const bw = 220, bx = 24, by = 142;
@@ -237,9 +237,9 @@ export function createHud(canvas) {
     bar(bx, by + 52, 180, 16, 1 - game.damage / 100, game.damage > 60 ? RED : GREEN, `DMG ${Math.round(game.damage)}%`);
     if (cameraMode === 'cockpit') text('COCKPIT · C to change', w - 24, h - 24, 16, WHITE, 'right', false);
     // Top-right score.
-    text(`✉ ${game.stamps}   ${game.score} PTS`, w - 24, 30, 26, WHITE, 'right');
+    text(`◆ ${game.stamps}   ${game.score} PTS`, w - 24, 30, 26, WHITE, 'right');
     text(`BEST ${best}`, w - 24, 60, 18, WHITE, 'right', false);
-    if (game.missionId === 1) text(`RINGS ${game.ringsHit}/8`, w - 24, 88, 20, AMBER, 'right');
+    if (game.missionId === 1) text(`GATES ${game.ringsHit}/8`, w - 24, 88, 20, AMBER, 'right');
     targetArrow(game, objective, p.heading);
     if (game.lastLanding && p.onGround && p.speed < 3) {
       const L = game.lastLanding;
@@ -259,12 +259,12 @@ export function createHud(canvas) {
     text('— DUSK INTERCEPT —', w / 2, h * 0.22 + 62, 26, AMBER, 'center');
     text('Fly the dusk intercept over a sinking-sun archipelago:', w / 2, h * 0.36, 22, WHITE, 'center', false);
     text('three targets, three short grass strips, one tank of fuel.', w / 2, h * 0.36 + 30, 22, WHITE, 'center', false);
-    text('1  Postman\'s Slalom      2  Short-Strip Landing      3  Dusk Parcel Run      4  Free Flight', w / 2, h * 0.52, 22, WHITE, 'center');
-    text('SPACE — fly the full shift (all three, in order)      1/2/3/4 — pick one mission', w / 2, h * 0.58, 20, AMBER, 'center', false);
+    text('1  Target Slalom      2  Short-Strip Landing      3  Ember Intercept      4  Free Flight', w / 2, h * 0.52, 22, WHITE, 'center');
+    text('SPACE — fly the full sortie (all three, in order)      1/2/3/4 — pick one mission', w / 2, h * 0.58, 20, AMBER, 'center', false);
     text('W/S pitch · A/D bank · Q/E rudder · SHIFT/CTRL throttle · SPACE airbrake', w / 2, h * 0.68, 20, WHITE, 'center', false);
     text('G gear · F flaps · C camera · P pause · R restart · M mute', w / 2, h * 0.68 + 28, 20, WHITE, 'center', false);
     text('Best with keyboard + mouse. Land soft, mind the fuel, beat the sun.', w / 2, h * 0.76, 18, WHITE, 'center', false);
-    if (best > 0) text(`BEST SHIFT  ${best} PTS`, w / 2, h * 0.84, 24, GREEN, 'center');
+    if (best > 0) text(`BEST SORTIE  ${best} PTS`, w / 2, h * 0.84, 24, GREEN, 'center');
     text('Press SPACE to start', w / 2, h * 0.92, 26, AMBER, 'center');
   }
 
@@ -277,31 +277,31 @@ export function createHud(canvas) {
   function drawDebrief(game, best) {
     dim(0.6);
     const L = game.lastLanding;
-    text('PARCEL STAMPED', w / 2, h * 0.3, 56, GREEN, 'center');
+    text('TARGET CLEARED', w / 2, h * 0.3, 56, GREEN, 'center');
     if (L) {
       text(`Touchdown ${L.speedKt} kt · sink ${L.sink} m/s · centreline ${L.centre} m`, w / 2, h * 0.3 + 56, 24, WHITE, 'center', false);
       text(`Landing score ${L.score} / 500`, w / 2, h * 0.3 + 92, 24, WHITE, 'center', false);
     }
-    text(`Score ${game.score} · Stamps ${game.stamps}/3 · Fuel ${Math.round(game.fuel)}% left`, w / 2, h * 0.48, 24, WHITE, 'center', false);
-    text('SPACE — next parcel · R — fly it again', w / 2, h * 0.62, 22, AMBER, 'center', false);
+    text(`Score ${game.score} · Targets ${game.stamps}/3 · Fuel ${Math.round(game.fuel)}% left`, w / 2, h * 0.48, 24, WHITE, 'center', false);
+    text('SPACE — next target · R — fly it again', w / 2, h * 0.62, 22, AMBER, 'center', false);
     if (best > 0) text(`BEST ${best}`, w / 2, h * 0.7, 20, WHITE, 'center', false);
   }
 
   function drawCrash(game) {
     dim(0.6);
-    text('THE MAIL DID NOT GET THROUGH', w / 2, h * 0.34, 44, RED, 'center');
+    text('EMBER-07 IS DOWN', w / 2, h * 0.34, 44, RED, 'center');
     if (game.crash) text(game.crash.text, w / 2, h * 0.34 + 56, 24, WHITE, 'center', false);
-    text(`Score ${game.score} · Stamps ${game.stamps}/3`, w / 2, h * 0.5, 24, WHITE, 'center', false);
+    text(`Score ${game.score} · Targets ${game.stamps}/3`, w / 2, h * 0.5, 24, WHITE, 'center', false);
     text('SPACE — try the mission again · 1/2/3 — pick another', w / 2, h * 0.62, 22, AMBER, 'center', false);
   }
 
   function drawComplete(game, best) {
     dim(0.6);
-    text('SHIFT COMPLETE', w / 2, h * 0.3, 60, GREEN, 'center');
-    text('Every parcel stamped. The sun is down, the mail is in.', w / 2, h * 0.3 + 56, 24, WHITE, 'center', false);
-    text(`Score ${game.score} · Stamps ${game.stamps}/3 · Fuel ${Math.round(game.fuel)}% left`, w / 2, h * 0.48, 26, WHITE, 'center', false);
+    text('SORTIE COMPLETE', w / 2, h * 0.3, 60, GREEN, 'center');
+    text('All targets cleared. The sun is down, the sky is ours.', w / 2, h * 0.3 + 56, 24, WHITE, 'center', false);
+    text(`Score ${game.score} · Targets ${game.stamps}/3 · Fuel ${Math.round(game.fuel)}% left`, w / 2, h * 0.48, 26, WHITE, 'center', false);
     text(`BEST ${best}`, w / 2, h * 0.58, 22, WHITE, 'center', false);
-    text('SPACE — fly another shift', w / 2, h * 0.68, 22, AMBER, 'center', false);
+    text('SPACE — fly another sortie', w / 2, h * 0.68, 22, AMBER, 'center', false);
   }
 
   return {
