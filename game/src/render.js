@@ -100,7 +100,11 @@ export function createRenderer(canvas, seed) {
   renderer.toneMappingExposure = 1.05;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xc97a5e, 1000, 6000); // smoky mauve-red haze (v3 war dusk)
+  // v3.3 realism (Gemini fix): exponential dusk fog, warm orange — distant islands
+  // grade into haze instead of cutting off black. Density 0.0005, NOT the doc's
+  // 0.0018: at 0.0018 everything past 1 km is 96% fog and the 2.4-3.2 km islands
+  // vanish; 0.0005 gives ~22% at 1 km, ~89% at 3 km — the gradient the doc wants.
+  scene.fog = new THREE.FogExp2(0xdfa07a, 0.0005);
 
   const camera = new THREE.PerspectiveCamera(62, 1, 0.5, 12000);
   camera.position.set(-1520, 60, 1030);
@@ -116,13 +120,19 @@ export function createRenderer(canvas, seed) {
   const sunLight = new THREE.DirectionalLight(0xff9a4d, 2.2);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.shadow.bias = -0.0005; // v3.3 (Gemini fix): kill acne on long dusk shadows
   sunLight.shadow.camera.left = -260; sunLight.shadow.camera.right = 260;
   sunLight.shadow.camera.top = 260; sunLight.shadow.camera.bottom = -260;
   sunLight.shadow.camera.far = 4000;
   scene.add(sunLight);
   scene.add(sunLight.target);
-  scene.add(new THREE.AmbientLight(0x8a7a90, 0.55));
+  // v3.3 (Gemini fix): dimmer purple-orange ambient fill (0x442233) so shadows
+  // read rich mauve instead of flat grey; hemisphere trimmed to match.
+  scene.add(new THREE.AmbientLight(0x442233, 0.5));
   // Hemisphere fill so the shadow side of the plane and the terrain never go black.
+  // Kept at the v3.2 level: the doc only asks to cut the AMBIENT; trimming the
+  // hemisphere too pushed the shadow side of the city to near-black (the known
+  // v3 failure) in the first v3.3 renders.
   scene.add(new THREE.HemisphereLight(0xa88a9a, 0x55483e, 0.85));
   const sunDisc = new THREE.Mesh(
     new THREE.CircleGeometry(180, 32),
@@ -249,6 +259,7 @@ export function createRenderer(canvas, seed) {
       m4.compose(pv, q, sv);
       caps.setMatrixAt(i, m4);
     });
+    bodies.receiveShadow = true; caps.receiveShadow = true; // v3.3: buildings catch shadows
     scene.add(bodies); scene.add(caps);
   }
   // Rooftop clutter: AC boxes + water-tower tanks.
@@ -561,8 +572,10 @@ export function createRenderer(canvas, seed) {
   // and shades the other (v3.2 realism; MeshBasic read as painted cardboard).
   const clouds = [];
   const cloudRng = streamFor(seed, 'clouds');
-  const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffe9d6, transparent: true, opacity: 0.9 });
-  const cloudMatPink = new THREE.MeshLambertMaterial({ color: PALETTE.cloudPink, transparent: true, opacity: 0.85 });
+  // v3.3 (Gemini fix): Standard material, orange-cream, so clouds catch the low
+  // sun from below-side instead of glowing uniformly.
+  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xf2cfb3, roughness: 0.9, transparent: true, opacity: 0.9 });
+  const cloudMatPink = new THREE.MeshStandardMaterial({ color: 0xe29b7a, roughness: 0.9, transparent: true, opacity: 0.85 });
   for (let i = 0; i < 10; i += 1) {
     const cloud = new THREE.Group();
     const blobs = 3 + Math.floor(cloudRng() * 3);

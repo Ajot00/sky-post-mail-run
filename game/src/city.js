@@ -54,19 +54,26 @@ export function facadeTextures(variant) {
   // Ground floor: darker band with a door.
   g.fillStyle = 'rgba(0,0,0,0.35)';
   g.fillRect(0, 232, 128, 24);
-  // Window grid: 6 columns x 12 rows.
+  // v3.3 (Gemini fix): windows as seeded RANDOM DOTS, not uniform rows — each
+  // cell jitters in position/size, lit ones glow warm orange/yellow (varied
+  // 0xff9900 / 0xffaa44 / #ffbe5a), unlit ones are dark charcoal #2b2b2e, never
+  // dead black. Same seeded rng, so the texture stays deterministic.
+  const litEmissive = ['#ff9900', '#ffaa44', '#ffbe5a'];
   for (let r = 0; r < 12; r += 1) {
     for (let col = 0; col < 6; col += 1) {
-      const x = 8 + col * 20, y = 8 + r * 19;
+      const x = 8 + col * 20 + (rng() - 0.5) * 7;
+      const y = 8 + r * 19 + (rng() - 0.5) * 6;
+      const w = 5 + rng() * 5, h = 5 + rng() * 5;
       const lit = rng() < litRatio;
       if (lit) {
+        const warm = litEmissive[Math.floor(rng() * litEmissive.length)];
         g.fillStyle = '#ffd27a';
-        g.fillRect(x, y, 12, 11);
-        eg.fillStyle = '#ffbe5a';
-        eg.fillRect(x, y, 12, 11);
+        g.fillRect(x, y, w, h);
+        eg.fillStyle = warm;
+        eg.fillRect(x, y, w, h);
       } else {
-        g.fillStyle = 'rgba(12,10,10,0.85)';
-        g.fillRect(x, y, 12, 11);
+        g.fillStyle = '#2b2b2e';
+        g.fillRect(x, y, w, h);
       }
     }
   }

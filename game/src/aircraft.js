@@ -24,9 +24,11 @@ function registrationTexture() {
 export function buildAircraft() {
   const group = new THREE.Group();
   group.name = 'wren-7';
-  const cream = new THREE.MeshLambertMaterial({ color: PALETTE.planeCream, flatShading: true });
-  const coral = new THREE.MeshLambertMaterial({ color: PALETTE.planeCoral, flatShading: true });
-  const dark = new THREE.MeshLambertMaterial({ color: 0x20242e, flatShading: true });
+  // v3.3 (Gemini fix): Standard material, roughness 0.4 / metalness 0.2 — the
+  // fuselage catches warm edge highlights from the low sun (rim light).
+  const cream = new THREE.MeshStandardMaterial({ color: PALETTE.planeCream, roughness: 0.4, metalness: 0.2, flatShading: true });
+  const coral = new THREE.MeshStandardMaterial({ color: PALETTE.planeCoral, roughness: 0.4, metalness: 0.2, flatShading: true });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x20242e, roughness: 0.4, metalness: 0.2, flatShading: true });
 
   // Fuselage: stretched cylinder + cone nose. Nose points -Z (the flight forward).
   // These four parts form the cabin shell: in cockpit mode the camera sits inside
@@ -96,7 +98,7 @@ export function buildAircraft() {
   // Prop: two blades + a translucent spinning disc.
   const prop = new THREE.Group();
   prop.position.set(0, 0, -3.85);
-  const bladeMat = new THREE.MeshLambertMaterial({ color: 0x2b2f38, flatShading: true });
+  const bladeMat = new THREE.MeshStandardMaterial({ color: 0x2b2f38, roughness: 0.4, metalness: 0.2, flatShading: true });
   for (const a of [0, Math.PI]) {
     const blade = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.6, 0.1), bladeMat);
     blade.rotation.z = a;

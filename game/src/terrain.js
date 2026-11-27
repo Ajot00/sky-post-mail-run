@@ -204,9 +204,11 @@ export function buildWater(seed = SEED) {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colours, 3));
   geo.computeVertexNormals();
-  // v3.2 realism: Phong sun-glint — the low sun throws a specular glitter path
-  // across the water instead of a flat matte sheet.
-  const mat = new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 0.92, shininess: 90, specular: 0xffd9a0 });
+  // v3.3 realism (Gemini fix): Standard material, low roughness — the low sun
+  // throws a sharp specular glitter path. Vertex colours KEPT (the depth bands
+  // foam/shallow/mid/deep are the shoreline gradient); the doc's flat 0x111c24
+  // would paint the whole sea one colour and kill them. metalness 0.1 per doc.
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.92, roughness: 0.15, metalness: 0.1 });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.y = 0.4;
   mesh.name = 'sea';
