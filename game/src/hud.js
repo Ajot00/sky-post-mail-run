@@ -257,8 +257,8 @@ export function createHud(canvas) {
     dim(0.35);
     text('SKY EMBER', w / 2, h * 0.22, 84, WHITE, 'center');
     text('— DUSK INTERCEPT —', w / 2, h * 0.22 + 62, 26, AMBER, 'center');
-    text('Fly the evening mail round over a sinking-sun archipelago:', w / 2, h * 0.36, 22, WHITE, 'center', false);
-    text('three parcels, three short grass strips, one tank of fuel.', w / 2, h * 0.36 + 30, 22, WHITE, 'center', false);
+    text('Fly the dusk intercept over a sinking-sun archipelago:', w / 2, h * 0.36, 22, WHITE, 'center', false);
+    text('three targets, three short grass strips, one tank of fuel.', w / 2, h * 0.36 + 30, 22, WHITE, 'center', false);
     text('1  Postman\'s Slalom      2  Short-Strip Landing      3  Dusk Parcel Run      4  Free Flight', w / 2, h * 0.52, 22, WHITE, 'center');
     text('SPACE — fly the full shift (all three, in order)      1/2/3/4 — pick one mission', w / 2, h * 0.58, 20, AMBER, 'center', false);
     text('W/S pitch · A/D bank · Q/E rudder · SHIFT/CTRL throttle · SPACE airbrake', w / 2, h * 0.68, 20, WHITE, 'center', false);

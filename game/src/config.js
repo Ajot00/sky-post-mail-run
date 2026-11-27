@@ -63,7 +63,7 @@ export const WIND = { fromDeg: 315, speedKt: 8, gustKt: 4 };
 // no building within 110 m of a strip centreline, none inside the approach
 // funnels (|across| < 150 m, ±500 m beyond each runway end).
 export const CITY = {
-  tern: { cx: -1500, cz: 1000, radius: 700, flatRadius: 525, block: 99, street: 14, hMin: 12, hMax: 55, strip: 'tern', town: false },
+  tern: { cx: -1500, cz: 1000, radius: 520, flatRadius: 400, block: 99, street: 14, hMin: 12, hMax: 55, strip: 'tern', town: false },
   gull: { cx: 1600, cz: -1500, radius: 450, flatRadius: 330, block: 84, street: 14, hMin: 8, hMax: 22, strip: 'gull', town: true },
 };
 // --- War dressing (v3, Battlefield reference, dramatic dusk) ---------------

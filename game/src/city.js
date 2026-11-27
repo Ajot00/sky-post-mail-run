@@ -117,7 +117,11 @@ export function buildCityData(seed = 7) {
         const ground = heightAt(cx, cz, seed);
         if (ground < 2) continue; // shore / sea: no city here
         const roll = rng();
-        if (roll < 0.08) {
+        // v3.4-audit: 0.08 -> 0.30 — nearly a third of blocks become parks
+        // (green gaps) instead of buildings, so the district reads as a small
+        // island harbour, not a wall of black blocks. Same rng draw per cell,
+        // so the layout stays deterministic from the seed.
+        if (roll < 0.30) {
           parks.push({ x: cx, z: cz, r: dist.block * 0.42 });
           continue;
         }

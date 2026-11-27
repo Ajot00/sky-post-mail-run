@@ -239,14 +239,19 @@ export function createRenderer(canvas, seed) {
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const byFacade = [[], [], []];
   for (const b of cityData.buildings) byFacade[b.facade].push(b);
-  const roofCapMat = new THREE.MeshLambertMaterial({ color: PALETTE.roof, flatShading: true });
+  const roofCapMat = new THREE.MeshStandardMaterial({ color: PALETTE.roof, roughness: 0.9, metalness: 0.05, flatShading: true });
   for (let v = 0; v < 3; v += 1) {
     const list = byFacade[v];
     if (!list.length) continue;
     const tex = facadeTextures(v);
-    const facadeMat = new THREE.MeshLambertMaterial({
+    // v3.4-audit: facades were MeshLambertMaterial — lit and shadowed, but with
+    // zero specular, so the sun side stayed as flat as the shaded side and the
+    // blocks read near-black at dusk. MeshStandardMaterial keeps the same map /
+    // emissive windows / colours and adds the specular response to the
+    // golden-hour DirectionalLight. (The sea was already Standard in v3.3.)
+    const facadeMat = new THREE.MeshStandardMaterial({
       map: tex.map, emissive: 0xffffff, emissiveMap: tex.emissiveMap,
-      emissiveIntensity: 0.85, flatShading: true,
+      emissiveIntensity: 0.85, roughness: 0.85, metalness: 0.05, flatShading: true,
     });
     const bodies = new THREE.InstancedMesh(unitBox, facadeMat, list.length);
     const caps = new THREE.InstancedMesh(unitBox, roofCapMat, list.length);
