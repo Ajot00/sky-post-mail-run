@@ -204,7 +204,9 @@ export function buildWater(seed = SEED) {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colours, 3));
   geo.computeVertexNormals();
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.92 });
+  // v3.2 realism: Phong sun-glint — the low sun throws a specular glitter path
+  // across the water instead of a flat matte sheet.
+  const mat = new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 0.92, shininess: 90, specular: 0xffd9a0 });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.y = 0.4;
   mesh.name = 'sea';

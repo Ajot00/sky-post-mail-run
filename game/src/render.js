@@ -94,6 +94,10 @@ export function createRenderer(canvas, seed) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // v3.2 realism: filmic grade — ACES compresses the blown-out dusk highlights
+  // and lifts the shadows toward a photographic golden hour instead of flat game colours.
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xc97a5e, 1000, 6000); // smoky mauve-red haze (v3 war dusk)
@@ -553,11 +557,12 @@ export function createRenderer(canvas, seed) {
   ringGroup.add(beacon);
   scene.add(ringGroup);
 
-  // Clouds: flat-shaded icosahedron blobs drifting slowly.
+  // Clouds: lit volumes, not flat cutouts — Lambert so the sun warms one side
+  // and shades the other (v3.2 realism; MeshBasic read as painted cardboard).
   const clouds = [];
   const cloudRng = streamFor(seed, 'clouds');
-  const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffe9d6, transparent: true, opacity: 0.9 });
-  const cloudMatPink = new THREE.MeshBasicMaterial({ color: PALETTE.cloudPink, transparent: true, opacity: 0.85 });
+  const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffe9d6, transparent: true, opacity: 0.9 });
+  const cloudMatPink = new THREE.MeshLambertMaterial({ color: PALETTE.cloudPink, transparent: true, opacity: 0.85 });
   for (let i = 0; i < 10; i += 1) {
     const cloud = new THREE.Group();
     const blobs = 3 + Math.floor(cloudRng() * 3);
@@ -654,12 +659,16 @@ export function createRenderer(canvas, seed) {
     camera.updateProjectionMatrix();
   }
 
-  function updateSun(sunDeg, time) {
+  function updateSun(sunDeg, time, planePos) {
     const rad = (sunDeg * Math.PI) / 180;
     const az = (285 * Math.PI) / 180; // sun low in the west
     const dir = new THREE.Vector3(Math.cos(rad) * Math.sin(az), Math.sin(rad), -Math.cos(rad) * Math.cos(az));
-    sunLight.position.copy(dir).multiplyScalar(1200);
-    sunLight.target.position.set(0, 0, 0);
+    // v3.2 realism: the shadow camera follows the plane, so real shadows exist
+    // wherever the plane flies — in v3.1 the shadow box sat at the map origin
+    // and the plane flew out of it within seconds of takeoff.
+    const ax = planePos ? planePos.x : 0, ay = planePos ? planePos.y : 0, az2 = planePos ? planePos.z : 0;
+    sunLight.position.set(ax + dir.x * 1200, ay + dir.y * 1200, az2 + dir.z * 1200);
+    sunLight.target.position.set(ax, ay, az2);
     const warmth = clamp(1 - sunDeg / 14, 0, 1);
     sunLight.color.setHSL(0.08 - warmth * 0.03, 0.75, 0.62 - warmth * 0.08);
     sunLight.intensity = 2.4 - warmth * 0.9;
@@ -699,7 +708,7 @@ export function createRenderer(canvas, seed) {
   function draw(game, screen, opts = {}) {
     const p = game.plane;
     const { frac, sunDeg } = opts.daylightState;
-    updateSun(sunDeg, game.time);
+    updateSun(sunDeg, game.time, p.pos);
     poseAircraft(aircraft, { ...p, damage: game.damage, cockpit: cameraMode === 'cockpit' }, game.time);
     // The aircraft stays visible in cockpit mode: the nose, prop and wing are the
     // cockpit view. (The fuselage is FrontSide, so the cabin walls are invisible
