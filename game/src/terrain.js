@@ -78,12 +78,23 @@ export function slopeAt(x, z, seed = SEED) {
   return Math.min(1, Math.hypot(dx, dz));
 }
 
-function colourFor(h, slope) {
+function colourFor(h, slope, x, z, seed = SEED) {
   const c = new THREE.Color();
   if (h < 2) c.setHex(PALETTE.sand);
-  else if (h < 60 && slope < 0.55) c.setHex(h < 18 ? PALETTE.grass : PALETTE.grassDark);
-  else if (h >= 140) c.setHex(PALETTE.snow);
-  else c.setHex(PALETTE.rock);
+  else if (h < 60 && slope < 0.55) {
+    // Grass patchwork: low-frequency noise blends three greens so fields read as
+    // meadow, not a flat billiard table — visible from the air at thumbnail size.
+    const patch = fbm(x * 0.012 + 40, z * 0.012, seed + 5, 2) * 0.5 + 0.5;
+    if (patch < 0.33) c.setHex(PALETTE.grassLight);
+    else if (patch < 0.66) c.setHex(PALETTE.grass);
+    else c.setHex(PALETTE.grassDark);
+    // Low meadow stays bright; higher ground darkens into the treeline.
+    if (h >= 18) c.lerp(new THREE.Color(PALETTE.grassDark), 0.55);
+  } else if (h >= 140) c.setHex(PALETTE.snow);
+  else if (h > 85 && Math.hypot(x - MAP.ember.x, z - MAP.ember.z) < MAP.ember.radius) {
+    // Ember Isle cone: dark basalt, so the volcano reads as a volcano at a glance.
+    c.setHex(PALETTE.basalt);
+  } else c.setHex(PALETTE.rock);
   // Slight variation so the low-poly facets read.
   const v = 0.94 + ((h * 13.7) % 1) * 0.12;
   c.multiplyScalar(v);
@@ -102,7 +113,7 @@ export function buildTerrain(seed = SEED) {
     const h = heightAt(x, z, seed);
     pos.setY(i, h);
     const sl = slopeAt(x, z, seed);
-    c.copy(colourFor(h, sl));
+    c.copy(colourFor(h, sl, x, z, seed));
     colours[i * 3] = c.r; colours[i * 3 + 1] = c.g; colours[i * 3 + 2] = c.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colours, 3));
@@ -113,10 +124,35 @@ export function buildTerrain(seed = SEED) {
   return mesh;
 }
 
-export function buildWater() {
-  const geo = new THREE.PlaneGeometry(WORLD_SIZE * 1.4, WORLD_SIZE * 1.4, 1, 1);
+export function buildWater(seed = SEED) {
+  // Segmented so the sea is coloured by real depth: pale foam where the water is
+  // ankle-deep over sand, turquoise shallows near the shore, deep blue out at sea.
+  // The colours follow heightAt, so the shoreline gradient hugs the real coast.
+  const seg = 160;
+  const size = WORLD_SIZE * 1.4;
+  const geo = new THREE.PlaneGeometry(size, size, seg, seg);
   geo.rotateX(-Math.PI / 2);
-  const mat = new THREE.MeshLambertMaterial({ color: PALETTE.sea, transparent: true, opacity: 0.86 });
+  const pos = geo.attributes.position;
+  const colours = new Float32Array(pos.count * 3);
+  const c = new THREE.Color();
+  const shallow = new THREE.Color(PALETTE.seaShallow);
+  const mid = new THREE.Color(PALETTE.sea);
+  const deep = new THREE.Color(PALETTE.seaDeep);
+  const foam = new THREE.Color(PALETTE.foam);
+  for (let i = 0; i < pos.count; i += 1) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    const ground = heightAt(x, z, seed); // sea floor / island height under this vertex
+    // Gentle ramp on purpose: a hard foam-to-deep step across one grid triangle
+    // shows as a visible wedge from the chase camera, so every band is blended.
+    if (ground > -0.8) c.copy(foam).lerp(shallow, 0.45);
+    else if (ground > -4) c.copy(shallow).lerp(foam, 0.25);
+    else if (ground > -10) c.copy(mid).lerp(shallow, 0.5);
+    else c.copy(deep).lerp(mid, 0.35);
+    colours[i * 3] = c.r; colours[i * 3 + 1] = c.g; colours[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.92 });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.y = 0.4;
   mesh.name = 'sea';

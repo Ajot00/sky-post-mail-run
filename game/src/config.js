@@ -58,12 +58,17 @@ export const SUN = { startDeg: 14, endDeg: -1 };
 export const WIND = { fromDeg: 315, speedKt: 8, gustKt: 4 };
 
 // --- Palette (golden hour, one style) --------------------------------------
+// v2 polish: deeper sunset sky, dark basalt volcano, shallow-water foam band,
+// glowing rings and a warmer sea gradient. All presentation — no sim numbers.
 export const PALETTE = {
-  skyTop: 0x7d9cc4, skyHorizon: 0xffc98a, sun: 0xffb347, sunDisc: 0xffdf8a,
-  sea: 0x2e7f86, seaDeep: 0x1d5a66, sand: 0xe8d29a, grass: 0x6fae5a, grassDark: 0x4f8f46,
-  rock: 0x8a7f74, snow: 0xf2f4f6, pine: 0x2f6b3a, pineTrunk: 0x6b4a2f,
+  skyTop: 0x4f6aa8, skyHorizon: 0xff9e5e, sun: 0xffb347, sunDisc: 0xffdf8a,
+  sea: 0x2e7f86, seaDeep: 0x1e5a68, seaShallow: 0x55b8ac, foam: 0xeef7f2,
+  sand: 0xe8d29a, grass: 0x6fae5a, grassDark: 0x4f8f46, grassLight: 0x86c06a,
+  rock: 0x8a7f74, basalt: 0x463b34, craterGlow: 0xff6a1e, snow: 0xf2f4f6,
+  pine: 0x2f6b3a, pineTrunk: 0x6b4a2f,
   strip: 0x3d4a2e, stripLine: 0xf5f2e6, planeCream: 0xf3e6c8, planeCoral: 0xe86a5a,
-  ring: 0xffb454, hudWhite: '#ffffff', hudAmber: '#ffb454', hudRed: '#ff5a4e', hudGreen: '#7ee787',
+  ring: 0xffb454, ringGlow: 0xffc46b, cloudPink: 0xf7c0b8, sunGlow: 0xff9a3d,
+  hudWhite: '#ffffff', hudAmber: '#ffb454', hudRed: '#ff5a4e', hudGreen: '#7ee787',
 };
 
 // --- Missions ---------------------------------------------------------------

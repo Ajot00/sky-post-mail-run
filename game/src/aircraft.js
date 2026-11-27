@@ -57,6 +57,27 @@ export function buildAircraft() {
   const wingUnder = new THREE.Mesh(new THREE.BoxGeometry(11, 0.06, 1.9), coral);
   wingUnder.position.set(0, 0.68, -0.2);
   group.add(wingUnder);
+  // Coral wingtip caps: the wing's outline reads at a glance, even at thumbnail size.
+  for (const sx of [-1, 1]) {
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.3, 1.9), coral);
+    cap.position.set(sx * 5.2, 0.85, -0.2);
+    group.add(cap);
+  }
+  // Dark belly stripe under the fuselage.
+  const belly = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 4.2), dark);
+  belly.position.set(0, -0.78, 0.5);
+  group.add(belly);
+  // Navigation lights: red port, green starboard, white tail — they glow at dusk.
+  const navLights = new THREE.Group();
+  const navMat = (color) => new THREE.MeshBasicMaterial({ color });
+  const port = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), navMat(0xff2a1e));
+  port.position.set(-5.55, 0.85, -0.2);
+  const starboard = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), navMat(0x2aff66));
+  starboard.position.set(5.55, 0.85, -0.2);
+  const tail = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), navMat(0xfff2c8));
+  tail.position.set(0, 0.55, 3.65);
+  navLights.add(port, starboard, tail);
+  group.add(navLights);
   // Tail: vertical fin + horizontal stabilisers.
   const fin = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.0, 1.4), cream);
   fin.position.set(0, 1.15, 3.0);

@@ -2,7 +2,7 @@
 // clouds, gulls, lighthouse. Chase + cockpit cameras, hand-written — no OrbitControls.
 // Presentation only: no rules here, the world decides and this shows.
 import THREE from './three-shim.js';
-import { PALETTE, RING_RADIUS, STRIPS, RINGS } from './config.js';
+import { PALETTE, RING_RADIUS, STRIPS, RINGS, MAP } from './config.js';
 import {
   buildTerrain, buildWater, buildStripMesh, buildPapi, scatterPlacements,
   heightAt, stripElevation,
@@ -22,12 +22,63 @@ function skyTexture() {
   c.width = 4; c.height = 256;
   const g = c.getContext('2d');
   const grad = g.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, '#6f93c4'); // dusty blue zenith
-  grad.addColorStop(0.55, '#c9a58f');
-  grad.addColorStop(0.8, '#ffc98a'); // peach horizon
-  grad.addColorStop(1, '#ff9e6b');
+  grad.addColorStop(0, '#4f6aa8'); // deep blue-violet zenith
+  grad.addColorStop(0.42, '#8d7ba6'); // mauve mid-sky
+  grad.addColorStop(0.62, '#e08a7a'); // rose band
+  grad.addColorStop(0.8, '#ff9e5e'); // orange horizon
+  grad.addColorStop(1, '#ffd27a'); // gold at the sea line
   g.fillStyle = grad;
   g.fillRect(0, 0, 4, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** Soft radial glow that hugs the sun disc — drawn by code, no image file. */
+function sunGlowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  grad.addColorStop(0, 'rgba(255, 236, 180, 0.95)');
+  grad.addColorStop(0.25, 'rgba(255, 178, 92, 0.55)');
+  grad.addColorStop(0.6, 'rgba(255, 140, 70, 0.18)');
+  grad.addColorStop(1, 'rgba(255, 140, 70, 0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** A gauge dial face: cream, dark rim, 9 ticks over the needle's 270° sweep,
+ *  and the unit label at the bottom. Drawn by code, no image file. */
+function gaugeFaceTexture(label) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f5f2e6';
+  g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = '#20242e';
+  g.lineWidth = 6;
+  g.beginPath(); g.arc(64, 64, 60, 0, Math.PI * 2); g.stroke();
+  // Ticks: 270° sweep from 7:30 (135°) to 4:30 (45°), matching the needle math.
+  for (let i = 0; i <= 8; i += 1) {
+    const a = ((135 + i * 33.75) * Math.PI) / 180;
+    const major = i % 2 === 0;
+    const r1 = 52, r0 = major ? 40 : 46;
+    g.strokeStyle = '#20242e';
+    g.lineWidth = major ? 4 : 2;
+    g.beginPath();
+    g.moveTo(64 + Math.cos(a) * r0, 64 + Math.sin(a) * r0);
+    g.lineTo(64 + Math.cos(a) * r1, 64 + Math.sin(a) * r1);
+    g.stroke();
+  }
+  g.fillStyle = '#20242e';
+  g.font = 'bold 19px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(label, 64, 92);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -40,7 +91,7 @@ export function createRenderer(canvas, seed) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xf2b98a, 900, 5200);
+  scene.fog = new THREE.Fog(0xf2b98a, 1000, 6000);
 
   const camera = new THREE.PerspectiveCamera(62, 1, 0.5, 12000);
   camera.position.set(-1520, 60, 1030);
@@ -69,12 +120,50 @@ export function createRenderer(canvas, seed) {
     new THREE.MeshBasicMaterial({ color: PALETTE.sunDisc, fog: false }),
   );
   scene.add(sunDisc);
+  // Warm halo around the disc so the low sun feels like it is burning, not pasted on.
+  const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: sunGlowTexture(), transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, fog: false,
+  }));
+  sunGlow.scale.setScalar(1500);
+  scene.add(sunGlow);
 
   const terrain = buildTerrain(seed);
   terrain.receiveShadow = true;
   scene.add(terrain);
   const sea = buildWater();
   scene.add(sea);
+
+  // Ember Isle volcano: a glowing crater mouth and a smoke plume, so the cone reads
+  // as a volcano from the air instead of a brown hill. All seeded, all deterministic.
+  const emberSummit = heightAt(MAP.ember.x, MAP.ember.z, seed);
+  const crater = new THREE.Mesh(
+    new THREE.CircleGeometry(26, 24),
+    new THREE.MeshBasicMaterial({ color: PALETTE.craterGlow, fog: false }),
+  );
+  crater.rotation.x = -Math.PI / 2;
+  crater.position.set(MAP.ember.x, emberSummit + 1.5, MAP.ember.z);
+  scene.add(crater);
+  const craterRim = new THREE.Mesh(
+    new THREE.RingGeometry(26, 44, 24),
+    new THREE.MeshBasicMaterial({ color: PALETTE.basalt, side: THREE.DoubleSide }),
+  );
+  craterRim.rotation.x = -Math.PI / 2;
+  craterRim.position.set(MAP.ember.x, emberSummit + 1, MAP.ember.z);
+  scene.add(craterRim);
+  const plume = new THREE.Group();
+  plume.name = 'volcano-plume';
+  const plumeRng = streamFor(seed, 'plume');
+  const puffMat = new THREE.MeshBasicMaterial({ color: 0x8d8a86, transparent: true, opacity: 0.5 });
+  for (let i = 0; i < 8; i += 1) {
+    const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(13 + plumeRng() * 9, 0), puffMat.clone());
+    puff.userData.phase = i * 23;
+    puff.userData.jx = (plumeRng() - 0.5) * 22;
+    puff.userData.jz = (plumeRng() - 0.5) * 22;
+    plume.add(puff);
+  }
+  plume.userData.summit = emberSummit;
+  scene.add(plume);
 
   // Strips + PAPI.
   const papis = {};
@@ -159,6 +248,16 @@ export function createRenderer(canvas, seed) {
       new THREE.MeshBasicMaterial({ color: PALETTE.ring }),
     );
     ring.position.set(r.x, r.y, r.z);
+    // Halo: a fat, faint, additive torus around the hoop so the next ring glows
+    // against the sky instead of reading as a thin wire.
+    const halo = new THREE.Mesh(
+      new THREE.TorusGeometry(RING_RADIUS, 2.6, 8, 40),
+      new THREE.MeshBasicMaterial({
+        color: PALETTE.ringGlow, transparent: true, opacity: 0.3,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      }),
+    );
+    ring.add(halo);
     // Face the ring toward the previous point of the course.
     const prev = i === 0 ? { x: home.x, z: home.z } : RINGS[i - 1];
     ring.lookAt(prev.x, r.y, prev.z);
@@ -177,12 +276,13 @@ export function createRenderer(canvas, seed) {
   const clouds = [];
   const cloudRng = streamFor(seed, 'clouds');
   const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffe9d6, transparent: true, opacity: 0.9 });
+  const cloudMatPink = new THREE.MeshBasicMaterial({ color: PALETTE.cloudPink, transparent: true, opacity: 0.85 });
   for (let i = 0; i < 10; i += 1) {
     const cloud = new THREE.Group();
     const blobs = 3 + Math.floor(cloudRng() * 3);
     for (let b = 0; b < blobs; b += 1) {
       const s = 18 + cloudRng() * 26;
-      const blob = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 0), cloudMat);
+      const blob = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 0), i % 2 ? cloudMatPink : cloudMat);
       blob.position.set((cloudRng() - 0.5) * 70, (cloudRng() - 0.5) * 10, (cloudRng() - 0.5) * 30);
       blob.scale.y = 0.45;
       cloud.add(blob);
@@ -239,9 +339,10 @@ export function createRenderer(canvas, seed) {
   panel.add(panelBoard);
   const gaugeFaces = [];
   const needleMat = new THREE.MeshBasicMaterial({ color: 0xff5a4e });
+  const gaugeLabels = ['KT', 'FT', 'HDG'];
   for (let i = 0; i < 3; i += 1) {
     const face = new THREE.Mesh(new THREE.CircleGeometry(0.15, 24),
-      new THREE.MeshBasicMaterial({ color: 0xf5f2e6 }));
+      new THREE.MeshBasicMaterial({ map: gaugeFaceTexture(gaugeLabels[i]) }));
     face.position.set(-0.38 + i * 0.38, 0, 0.05);
     panel.add(face);
     const needle = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.12, 0.015), needleMat);
@@ -285,6 +386,11 @@ export function createRenderer(canvas, seed) {
     sunDisc.lookAt(camera.position);
     const scale = 1 + warmth * 0.25;
     sunDisc.scale.setScalar(scale);
+    sunGlow.position.copy(dir).multiplyScalar(8100);
+    sunGlow.scale.setScalar(1500 + warmth * 600);
+    sunGlow.material.opacity = 0.85;
+    // At dusk the whole dome reddens — the sky itself joins the sunset.
+    sky.material.color.setHSL(0.08, 0.35 * warmth, 1 - 0.12 * warmth);
     scene.fog.color.setHSL(0.07, 0.55, 0.72 - warmth * 0.12);
   }
 
@@ -334,6 +440,8 @@ export function createRenderer(canvas, seed) {
         ring.material.color.setHex(0x8a6a3a);
         ring.scale.setScalar(1);
       }
+      // The halo follows the hoop's colour (amber next, green passed, dim future).
+      ring.children[0].material.color.copy(ring.material.color);
     });
     if (game.missionId !== 1 || game.nextRing >= game.rings.length) beacon.visible = false;
 
@@ -350,6 +458,20 @@ export function createRenderer(canvas, seed) {
     });
     windsocks.forEach((sock, i) => {
       sock.rotation.y = -Math.atan2(game.windX, game.windZ) + i * 0.1;
+    });
+
+    // Volcano smoke: puffs rise, drift downwind and fade, looping on game.time —
+    // deterministic, so the shot frames are reproducible.
+    plume.children.forEach((puff) => {
+      const rise = (game.time * 4 + puff.userData.phase) % 110;
+      const fade = 1 - rise / 110;
+      puff.position.set(
+        MAP.ember.x + puff.userData.jx + rise * 0.35,
+        plume.userData.summit + 10 + rise,
+        MAP.ember.z + puff.userData.jz + rise * 0.12,
+      );
+      puff.scale.setScalar(1 + rise / 55);
+      puff.material.opacity = 0.5 * fade;
     });
 
     // PAPI for the strip being approached.
