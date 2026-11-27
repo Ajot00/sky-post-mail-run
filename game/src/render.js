@@ -582,8 +582,10 @@ export function createRenderer(canvas, seed) {
   const cloudRng = streamFor(seed, 'clouds');
   // v3.3 (Gemini fix): Standard material, orange-cream, so clouds catch the low
   // sun from below-side instead of glowing uniformly.
-  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xf2cfb3, roughness: 0.9, transparent: true, opacity: 0.9 });
-  const cloudMatPink = new THREE.MeshStandardMaterial({ color: 0xe29b7a, roughness: 0.9, transparent: true, opacity: 0.85 });
+  // v3.4-polish: + dusk emissive — the Standard shading left the camera-facing
+  // sides near-black, so clouds read as floating rocks against the pink sky.
+  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xf2cfb3, roughness: 0.9, transparent: true, opacity: 0.9, emissive: 0xff9a5e, emissiveIntensity: 0.45 });
+  const cloudMatPink = new THREE.MeshStandardMaterial({ color: 0xe29b7a, roughness: 0.9, transparent: true, opacity: 0.85, emissive: 0xff7a55, emissiveIntensity: 0.45 });
   for (let i = 0; i < 10; i += 1) {
     const cloud = new THREE.Group();
     const blobs = 3 + Math.floor(cloudRng() * 3);

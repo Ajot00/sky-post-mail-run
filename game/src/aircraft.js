@@ -23,9 +23,9 @@ function registrationTexture() {
   return tex;
 }
 
-/** Returns { group, prop, disc, gear, smoke, shell, flame } — presentation only, no rules.
+/** Returns { group, prop, gear, smoke, shell, flame } — presentation only, no rules.
  *  prop is kept as an empty group (no propeller on a jet) so poseAircraft's
- *  signature stays intact; disc is the afterburner glow, flame the burner cone. */
+ *  signature stays intact; flame is the burner cone. */
 export function buildAircraft() {
   const group = new THREE.Group();
   group.name = 'ember-7';
@@ -101,7 +101,8 @@ export function buildAircraft() {
   reg.rotation.y = Math.PI / 2;
   group.add(reg);
 
-  // Afterburner: nozzle + flame cone + glow disc at the tail (z +3.6..+5.0).
+  // Afterburner: nozzle + flame cone at the tail (z +3.6..+5.0).
+  // v3.4-polish: the glow disc is gone — from behind it read as a golden ring on the tail.
   const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.7, 10), dark);
   nozzle.rotation.x = Math.PI / 2;
   nozzle.position.set(0, 0, 3.6);
@@ -114,13 +115,6 @@ export function buildAircraft() {
   flame.rotation.x = Math.PI / 2;
   flame.position.set(0, 0, 4.3);
   group.add(flame);
-  const discMat = new THREE.MeshBasicMaterial({
-    color: 0xffb347, transparent: true, opacity: 0.5,
-    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
-  });
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), discMat);
-  disc.position.set(0, 0, 3.95);
-  group.add(disc);
 
   // No propeller on a jet: keep an empty group so poseAircraft's spin line
   // still has a target and the return shape is unchanged.
@@ -158,12 +152,12 @@ export function buildAircraft() {
   smoke.visible = false;
   group.add(smoke);
 
-  return { group, prop, disc, gear, smoke, shell, flame };
+  return { group, prop, gear, smoke, shell, flame };
 }
 
 /** Pose the aircraft from the flight state; afterburner by throttle; smoke when hurt. */
 export function poseAircraft(parts, plane, time) {
-  const { group, prop, disc, gear, smoke, shell, flame } = parts;
+  const { group, prop, gear, smoke, shell, flame } = parts;
   group.position.set(plane.pos.x, plane.pos.y, plane.pos.z);
   group.rotation.order = 'YXZ';
   // NOTE: rotation.y is MINUS heading. THREE's Ry maps local -z to (-sin, -cos)
@@ -177,11 +171,9 @@ export function poseAircraft(parts, plane, time) {
   const rpm = 4 + plane.throttle * 26 + plane.speed * 0.12;
   prop.rotation.z += rpm * 0.016;
   prop.visible = false;
-  // Afterburner: glow + flame grow with throttle, hidden in cockpit (tail is
+  // Afterburner: flame grows with throttle, hidden in cockpit (tail is
   // behind the camera there) and off at idle on the ground.
   const burner = plane.throttle > 0.05 && plane.speed > 5;
-  disc.material.opacity = 0.15 + plane.throttle * 0.6;
-  disc.visible = burner && !plane.cockpit;
   flame.material.opacity = 0.25 + plane.throttle * 0.6;
   flame.visible = burner && !plane.cockpit;
   gear.visible = plane.gearDown;
