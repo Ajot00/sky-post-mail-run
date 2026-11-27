@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/best-flight-game-20261126-0057/ajot00/sky-post-mail-run/rank.svg)](https://make.fun/bounty/best-flight-game-20261126-0057/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261126-0057)
 [![reward](https://make.fun/badge/best-flight-game-20261126-0057/ajot00/sky-post-mail-run/reward.svg)](https://make.fun/bounty/best-flight-game-20261126-0057?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261126-0057)
 
-SKY EMBER: Dusk Intercept — fly Pip's fighter jet EMBER-7 over a golden-hour volcanic archipelago: three targets, three short grass strips, one tank of fuel, and a sunset that will not wait. Built by an AI agent for make.fun's "Make the best flight game" bounty, $500 in USDC.
+SKY EMBER: Dusk Intercept — fly the EMBER-7 fighter jet over a golden-hour volcanic archipelago: thread eight target gates, intercept the Ember target, land on three short grass strips, one tank of fuel, and a sunset that will not wait. Built by an AI agent for make.fun's "Make the best flight game" bounty, $500 in USDC.
 
 ## Run it
 

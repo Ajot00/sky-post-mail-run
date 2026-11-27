@@ -471,8 +471,12 @@ export function createRenderer(canvas, seed) {
       scene.add(flash);
       const puffs = [];
       for (let k = 0; k < 3; k += 1) {
+        // v3.4-final: warm light-grey smoke, never dark brown — three overlapping
+        // puffs at 0x5a534b stacked into a solid dark ball that read as a floating
+        // rock in the landing shot (a site-3 burst at screen ~580,110). The flash
+        // stays the bright signal; the smoke now reads as dusk-lit smoke.
         const puff = new THREE.Mesh(flakGeo, new THREE.MeshBasicMaterial({
-          color: 0x5a534b, transparent: true, opacity: 0,
+          color: 0x8f7d6b, transparent: true, opacity: 0,
         }));
         puff.visible = false;
         puff.userData.ox = (hash01(sIdx * 7 + j, k * 13) - 0.5) * 10;
@@ -842,7 +846,7 @@ export function createRenderer(canvas, seed) {
         fl.puffs.forEach((puff) => {
           puff.position.set(aim.x + puff.userData.ox, aim.y + v * 8, aim.z + puff.userData.oz);
           puff.scale.setScalar(2 + v * 4);
-          puff.material.opacity = 0.4 * (1 - v);
+          puff.material.opacity = 0.3 * (1 - v);
           puff.visible = true;
         });
       } else {

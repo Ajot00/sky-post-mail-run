@@ -43,27 +43,37 @@ export function createHud(canvas) {
 
   function tape(x, y, th, value, step, unit, label, range, danger) {
     // Rolling tape: centre value big, neighbours fading above and below.
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x - 70, y - th / 2, 140, th);
-    ctx.clip();
+    // v3.4-final: a scale number is drawn whole or not at all. Any number
+    // whose glyph box would touch the centre readout box or the unit label
+    // below it is skipped entirely — so no scale number ever bleeds through
+    // behind the main number, collides with the unit label, or shows as a
+    // sliced sliver/cap at a box edge (the first attempt's rect clip left a
+    // 4 px cap of "70" above the box and a 7 px slice of "80" under it).
+    const boxTop = y - 26, boxBottom = y + 26;
+    const unitTop = y + 33, unitBottom = y + 55;
+    const halfGlyph = 12;
     const perPx = th / range;
     for (let v = Math.floor(value / step) * step - range; v <= value + range; v += step) {
       const dy = (value - v) * perPx;
       const alpha = 1 - Math.abs(dy) / (th / 2);
       if (alpha <= 0) continue;
+      const cy = y - dy;
+      if (cy + halfGlyph > boxTop && cy - halfGlyph < boxBottom) continue;
+      if (cy + halfGlyph > unitTop && cy - halfGlyph < unitBottom) continue;
       ctx.globalAlpha = alpha;
-      text(String(Math.round(v)), x, y - dy, 22, WHITE, 'center', false);
+      text(String(Math.round(v)), x, cy, 22, WHITE, 'center', false);
     }
-    ctx.restore();
     ctx.globalAlpha = 1;
-    // Centre readout.
-    ctx.fillStyle = 'rgba(10, 12, 18, 0.72)';
+    // Centre readout — solid dark background so nothing shows through.
+    ctx.fillStyle = 'rgba(15, 18, 25, 0.92)';
     ctx.fillRect(x - 74, y - 26, 148, 52);
     ctx.strokeStyle = danger ? RED : 'rgba(255,255,255,0.8)';
     ctx.lineWidth = 2;
     ctx.strokeRect(x - 74, y - 26, 148, 52);
     text(String(Math.round(value)), x, y, 34, danger ? RED : WHITE, 'center');
+    // Unit label on its own thin dark chip, clear of the passing tape numbers.
+    ctx.fillStyle = 'rgba(10, 12, 18, 0.75)';
+    ctx.fillRect(x - 24, y + 33, 48, 22);
     text(unit, x, y + 44, 16, WHITE, 'center', false);
     text(label, x, y - th / 2 - 18, 18, WHITE, 'center');
   }
